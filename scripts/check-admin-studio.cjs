@@ -44,6 +44,7 @@ assert.match(backend, /OA_INVITATION_API_URL/);
 assert.match(backend, /DriveApp\.createFolder\(/);
 assert.match(backend, /assets-staging-/);
 assert.match(backend, /assets-backup-/);
+assert.match(backend, /admin-notes\.txt/);
 assert.match(backend, /previousAssets\.setName\("assets"\)/);
 
 assert.match(backend, /data\.status !== "draft"/);
