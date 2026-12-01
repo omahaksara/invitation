@@ -125,7 +125,9 @@ function getInvitationDraft(token, slugInput) {
       contentBase64: Utilities.base64Encode(bytes)
     });
   }
-  return { ok: true, data: data, media: media };
+  const noteFiles = folder.getFilesByName("admin-notes.txt");
+  const adminNotes = noteFiles.hasNext() ? noteFiles.next().getBlob().getDataAsString("UTF-8") : "";
+  return { ok: true, data: data, media: media, adminNotes: adminNotes };
 }
 
 function getAdminRegistry(token) {
@@ -139,7 +141,7 @@ function getAdminRegistry(token) {
  * Save a draft and all media to a private Google Drive folder.
  * Nothing is written to the public invitation repository at this stage.
  */
-function saveInvitationDraft(token, draft, mediaFiles) {
+function saveInvitationDraft(token, draft, mediaFiles, adminNotes) {
   requireAdmin_(token);
   const slug = validateDraft_(draft);
   const existing = githubRaw_("GET", "/contents/clients/" + slug + "/data.json?ref=main", null, true);
@@ -178,6 +180,10 @@ function saveInvitationDraft(token, draft, mediaFiles) {
     cleanDraft.status = "draft";
     cleanDraft.demoMode = false;
     const json = JSON.stringify(cleanDraft, null, 2);
+    const noteFiles = folder.getFilesByName("admin-notes.txt");
+    const noteText = String(adminNotes || "").slice(0, 10000);
+    if (noteFiles.hasNext()) noteFiles.next().setContent(noteText);
+    else folder.createFile("admin-notes.txt", noteText, MimeType.PLAIN_TEXT);
     const oldData = folder.getFilesByName("data.json");
     if (oldData.hasNext()) {
       oldData.next().setContent(json);
