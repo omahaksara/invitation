@@ -14,7 +14,7 @@ const manifest = JSON.parse(read("backend/admin-studio/appsscript.json"));
 const readme = read("backend/admin-studio/README.md");
 
 new vm.Script(backend, { filename: "backend/admin-studio/Code.gs" });
-const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
   .map((match) => match[1])
   .filter((source) => source.trim());
 assert.ok(scripts.length > 0, "Admin Studio must include its client script");
@@ -22,7 +22,7 @@ scripts.forEach((source, index) => new vm.Script(source, {
   filename: "backend/admin-studio/Index.html#script-" + index
 }));
 
-const ids = [...html.matchAll(/\\bid="([^"]+)"/g)].map((match) => match[1]);
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
 assert.equal(new Set(ids).size, ids.length, "HTML IDs must be unique");
 
 assert.equal(manifest.webapp.executeAs, "USER_DEPLOYING");
@@ -38,14 +38,14 @@ assert.ok(manifest.oauthScopes.includes("https://www.googleapis.com/auth/script.
   "publishInvitation"
 ].forEach((name) => assert.match(backend, new RegExp("function " + name + "\\s*\\(")));
 
-assert.match(backend, /PropertiesService\\.getScriptProperties\\(\\)/);
-assert.match(backend, /CacheService\\.getScriptCache\\(\\)/);
-assert.match(backend, /DriveApp\\.createFolder\\(/);
-assert.match(backend, /data\\.status !== "draft"/);
-assert.match(backend, /data\\.status = "published"/);
+assert.match(backend, /PropertiesService\.getScriptProperties\(\)/);
+assert.match(backend, /CacheService\.getScriptCache\(\)/);
+assert.match(backend, /DriveApp\.createFolder\(/);
+assert.match(backend, /data\.status !== "draft"/);
+assert.match(backend, /data\.status = "published"/);
 assert.match(backend, /OA_GITHUB_TOKEN/);
 assert.doesNotMatch(backend, /gh[pousr]_[A-Za-z0-9]{20,}/, "Do not commit GitHub credentials");
-assert.match(html, /google\\.script\\.run/);
+assert.match(html, /google\.script\.run/);
 assert.match(html, /saveInvitationDraft/);
 assert.match(html, /publishInvitation/);
 assert.match(readme, /Only myself/);
