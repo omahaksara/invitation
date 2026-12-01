@@ -81,6 +81,8 @@ assert.match(html, /demoMode=true/);
 assert.match(html, /previewAssetMap/);
 assert.match(html, /id="previewStatus"/);
 assert.match(html, /id="generateSlug"/);
+assert.match(html, /id="newProject"/);
+assert.match(html, /function resetProject/);
 assert.match(html, /id="copyCustomerMessage"/);
 assert.match(html, /id="copyPublishedMessage"/);
 assert.match(html, /function customerMessage/);
