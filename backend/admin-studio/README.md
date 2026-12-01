@@ -34,7 +34,7 @@ Folder draft Google Drive dibuat otomatis saat draft pertama disimpan dan tetap 
 
 ## Batasan saat ini
 
-- Pratinjau tema pada panel masih memakai konten demo katalog, bukan seluruh data draft yang sedang diisi. Pratinjau data personal secara privat tetap menjadi pekerjaan wajib sebelum rilis.
+- Pratinjau personal memakai HTML tema dan engine resmi, tetapi data draft serta media dipetakan secara lokal ke Blob URL di iframe. Mode preview mengaktifkan `demoMode` dan `view=portfolio` agar RSVP/buku tamu tidak mengirim data ke backend. Tetap wajib diuji pada runtime Apps Script dan beberapa tema sebelum rilis.
 - Musik katalog hanya menawarkan track dengan `customerUse: true` dan `licenseStatus: user-confirmed`.
 - Maksimal 40 file dan total 25 MB per penyimpanan/publikasi; foto maksimal 6 MB per file, audio maksimal 12 MB. Kompresi foto berjalan di browser: preset awal 2.400 px dan 90%, galeri dibatasi 1.800 px, kualitas bisa diubah. QRIS tidak dikompres lossy; file PNG/JPEG/WebP dipertahankan atau dioptimasi sebagai PNG bila terlalu besar. Form kini mendukung beberapa rekening/metode hadiah tambahan, URL video atau unggahan MP4 kecil (maksimal 20 MB), poster, teks ayat Arab, metadata SEO, dan koordinat peta terverifikasi. Untuk video panjang, gunakan hosting video eksternal agar repositori GitHub Pages tidak cepat membesar.
 - Panel belum mengedit slug klien lama, belum menghapus undangan, dan belum memiliki rollback satu-klik.
