@@ -15,7 +15,7 @@ Folder ini adalah paket sumber untuk **proyek Google Apps Script Admin Studio ya
    - `OA_INVITATION_API_URL`: opsional, hanya untuk mengganti endpoint default. Tanpa property ini, Admin Studio memakai URL backend bersama yang saat ini dipakai data klien published (`budi-ani` dan `venni-rama`). Jangan buat deployment backend baru untuk setiap pesanan.
    - `OA_DEFAULT_TIMEZONE`: `Asia/Makassar` (opsional).
 5. Token GitHub harus dibatasi hanya ke repositori `omahaksara/invitation`, dengan izin minimum `Contents: Read and write` dan `Metadata: Read`. Tidak perlu izin Pull Requests. Jangan gunakan classic token yang memiliki akses semua repositori.
-6. Jalankan fungsi `setupAdminPasswordHash` sekali dari editor Apps Script dan setujui izin. Fungsi mengubah password sementara menjadi hash bersalt lalu menghapus property plaintext.
+6. Jalankan fungsi `setupAdminPasswordHash` sekali dari editor Apps Script dan setujui izin. Fungsi membuat hash PBKDF2-HMAC-SHA256 bersalt (50.000 iterasi), lalu menghapus property plaintext.
 7. Pastikan `OA_ADMIN_PASSWORD_SETUP_ONCE` sudah tidak ada. Jangan kirim password atau token ke chat, issue, atau repository.
 8. Deploy → New deployment → Web app. Jalankan sebagai akun pemilik/deployer dan batasi akses ke **Only myself**. Manifest juga menetapkan `USER_DEPLOYING` dan `MYSELF`.
 9. Buka URL deployment. Login memakai password yang disimpan dalam Script Properties.
