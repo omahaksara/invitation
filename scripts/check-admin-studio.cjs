@@ -60,7 +60,6 @@ assert.match(backend, /SpreadsheetApp\.openById\(/);
 assert.match(backend, /upsertAdminDraftIndex_/);
 assert.match(backend, /appendAdminPublishLog_/);
 assert.match(backend, /adminSheetText_/);
-assert.match(backend, /SpreadsheetApp\\.openById/);
 assert.match(backend, /assets-staging-/);
 assert.match(backend, /assets-backup-/);
 assert.match(backend, /admin-notes\.txt/);
