@@ -30,7 +30,7 @@ Folder draft Google Drive dibuat otomatis saat draft pertama disimpan dan tetap 
 - **Terbitkan ke undangan** adalah tindakan terpisah dengan konfirmasi eksplisit. Server memvalidasi slug, schema V2, tema aktif, tanggal acara, endpoint API, nomor WhatsApp bila RSVP aktif, serta seluruh referensi aset.
 - Saat publikasi, seluruh media dan `data.json` dibuat sebagai satu Git tree dan satu Git commit. Branch `main` diperbarui satu kali dengan `force: false`; GitHub Pages tidak melihat keadaan setengah unggah. Slug diperiksa lagi terhadap commit dasar yang akan diterbitkan, dan publikasi bersaing yang mengubah `main` akan ditolak, bukan menimpa perubahan.
 - Slug yang sudah ada di repositori ditolak; backend ini belum mengedit atau menimpa undangan lama.
-- Jika proses publikasi gagal sebelum `data.json` dibuat, backend mencoba menghapus aset yang sempat diunggah. Jika respons akhir tidak pasti, backend memeriksa status file sebelum melakukan rollback. Tetap periksa repositori setelah kegagalan jaringan.
+- Jika panggilan GitHub gagal atau timeout, backend memeriksa apakah `data.json` berstatus `published` sudah benar-benar muncul di `main`. Jika commit tidak terkonfirmasi, proses dilaporkan gagal dan tidak ada file klien parsial yang diterbitkan. Tetap periksa repositori sebelum mencoba ulang setelah kegagalan jaringan.
 
 ## Batasan saat ini
 
