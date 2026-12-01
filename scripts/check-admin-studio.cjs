@@ -59,7 +59,7 @@ assert.match(html, /publishInvitation/);
 assert.match(backend, /\/git\/trees/);
 assert.match(backend, /\/git\/commits/);
 assert.match(backend, /force: false/);
-assert.match(backend, /exactBaseCheck/);
+assert.match(backend, /basePath[\s\S]*baseCommitSha/, "Publish must check slug against the exact base commit");
 assert.match(html, /id="extraAccounts"/);
 assert.match(html, /id="videoUrl"/);
 assert.match(html, /id="quoteArabic"/);
