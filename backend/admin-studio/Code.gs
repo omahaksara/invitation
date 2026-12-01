@@ -171,9 +171,9 @@ function getAdminRegistry(token) {
 function saveInvitationDraft(token, draft, mediaFiles, adminNotes) {
   requireAdmin_(token);
   const slug = validateDraft_(draft);
-  const existing = githubRaw_("GET", "/contents/clients/" + slug + "/data.json?ref=main", null, true);
+  const existing = githubRaw_("GET", "/contents/clients/" + slug + "?ref=main", null, true);
   if (existing && existing.status === 200) {
-    throw new Error("Slug " + slug + " sudah ada di web. Jangan menimpa undangan lama dari alur pembuatan baru.");
+    throw new Error("Folder klien " + slug + " sudah ada di repositori. Jangan menimpa data atau aset lama dari alur pembuatan baru.");
   }
   if (existing && existing.status !== 404) throw new Error("Gagal memeriksa slug pada repositori.");
 
@@ -279,9 +279,9 @@ function publishInvitation(token, slugInput) {
 
   // Refuse to overwrite any existing client. This check is repeated against the
   // exact base commit immediately before the atomic Git ref update below.
-  const existing = githubRaw_("GET", "/contents/clients/" + slug + "/data.json?ref=main", null, true);
+  const existing = githubRaw_("GET", "/contents/clients/" + slug + "?ref=main", null, true);
   if (existing && existing.status === 200) {
-    throw new Error("Slug sudah ada di repositori. Publikasi dibatalkan agar data lama tidak tertimpa.");
+    throw new Error("Folder klien sudah ada di repositori. Publikasi dibatalkan agar data atau aset lama tidak tertimpa.");
   }
   if (existing && existing.status !== 404) throw new Error("Gagal memeriksa slug pada repositori.");
 
@@ -304,9 +304,9 @@ function publishInvitation(token, slugInput) {
   // GitHub Pages can therefore never observe a half-uploaded invitation.
   const baseRef = githubJson_("GET", "/git/ref/heads/main");
   const baseCommitSha = baseRef.object.sha;
-  const exactBaseCheck = githubRaw_("GET", "/contents/clients/" + slug + "/data.json?ref=" + encodeURIComponent(baseCommitSha), null, true);
+  const exactBaseCheck = githubRaw_("GET", "/contents/clients/" + slug + "?ref=" + encodeURIComponent(baseCommitSha), null, true);
   if (exactBaseCheck && exactBaseCheck.status === 200) {
-    throw new Error("Slug sudah ada pada commit dasar publikasi. Publikasi dibatalkan.");
+    throw new Error("Folder klien sudah ada pada commit dasar publikasi. Publikasi dibatalkan.");
   }
   if (exactBaseCheck && exactBaseCheck.status !== 404) {
     throw new Error("Tidak dapat memastikan slug unik pada commit dasar.");
