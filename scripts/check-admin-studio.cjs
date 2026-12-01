@@ -48,6 +48,20 @@ assert.doesNotMatch(backend, /gh[pousr]_[A-Za-z0-9]{20,}/, "Do not commit GitHub
 assert.match(html, /google\.script\.run/);
 assert.match(html, /saveInvitationDraft/);
 assert.match(html, /publishInvitation/);
+assert.match(backend, /\/git\/trees/);
+assert.match(backend, /\/git\/commits/);
+assert.match(backend, /force: false/);
+assert.match(backend, /exactBaseCheck/);
+assert.match(html, /id="extraAccounts"/);
+assert.match(html, /id="videoUrl"/);
+assert.match(html, /id="quoteArabic"/);
+assert.match(html, /id="seoDescription"/);
+assert.match(html, /preserveQr/);
+assert.match(html, /s\.dirty/);
+assert.match(html, /f\.music=f\.music&&/);
+assert.match(html, /f\.gallery=f\.gallery&&/);
+assert.match(readme, /satu Git commit/);
+
 assert.match(readme, /Only myself/);
 assert.match(readme, /jangan.*password|Jangan.*password/i);
 
