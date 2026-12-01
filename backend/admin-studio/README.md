@@ -10,17 +10,19 @@ Folder ini adalah paket sumber untuk **proyek Google Apps Script Admin Studio ya
 4. Pada Project Settings → Script Properties, isi:
    - `OA_ADMIN_PASSWORD_SETUP_ONCE`: password admin unik, minimal 12 karakter. Hanya sementara.
    - `OA_GITHUB_TOKEN`: fine-grained Personal Access Token.
+   - `OA_ADMIN_SPREADSHEET_ID`: ID dari Google Sheet Omah Aksara yang sudah dipakai sekarang. Admin Studio hanya membuat/mengelola tab baru berawalan `Admin_` (`Admin_Drafts`, `Admin_Orders`, `Admin_PublishLog`); tab produksi yang sudah ada tidak diubah. Password dan token tetap tidak disimpan di Sheet.
    - `OA_GITHUB_OWNER`: `omahaksara` (opsional; default ini).
    - `OA_GITHUB_REPO`: `invitation` (opsional; default ini).
    - `OA_INVITATION_API_URL`: opsional, hanya untuk mengganti endpoint default. Tanpa property ini, Admin Studio memakai URL backend bersama yang saat ini dipakai data klien published (`budi-ani` dan `venni-rama`). Jangan buat deployment backend baru untuk setiap pesanan.
    - `OA_DEFAULT_TIMEZONE`: `Asia/Makassar` (opsional).
 5. Token GitHub harus dibatasi hanya ke repositori `omahaksara/invitation`, dengan izin minimum `Contents: Read and write` dan `Metadata: Read`. Tidak perlu izin Pull Requests. Jangan gunakan classic token yang memiliki akses semua repositori.
 6. Jalankan fungsi `setupAdminPasswordHash` sekali dari editor Apps Script dan setujui izin. Fungsi membuat hash PBKDF2-HMAC-SHA256 bersalt (50.000 iterasi), lalu menghapus property plaintext.
-7. Pastikan `OA_ADMIN_PASSWORD_SETUP_ONCE` sudah tidak ada. Jangan kirim password atau token ke chat, issue, atau repository.
-8. Deploy → New deployment → Web app. Jalankan sebagai akun pemilik/deployer dan batasi akses ke **Only myself**. Manifest juga menetapkan `USER_DEPLOYING` dan `MYSELF`.
-9. Buka URL deployment. Login memakai password yang disimpan dalam Script Properties.
+7. Jalankan `setupAdminWorkspace` sekali dari editor Apps Script setelah ID Sheet diatur. Periksa bahwa tiga tab `Admin_` muncul di spreadsheet lama; tab lain tidak disentuh.
+8. Pastikan `OA_ADMIN_PASSWORD_SETUP_ONCE` sudah tidak ada. Jangan kirim password atau token ke chat, issue, atau repository.
+9. Deploy → New deployment → Web app. Jalankan sebagai akun pemilik/deployer dan batasi akses ke **Only myself**. Manifest juga menetapkan `USER_DEPLOYING` dan `MYSELF`.
+10. Buka URL deployment. Login memakai password yang disimpan dalam Script Properties.
 
-Folder draft Google Drive dibuat otomatis saat draft pertama disimpan dan tetap privat pada akun pemilik. ID folder disimpan otomatis di Script Properties `OA_ADMIN_DRAFTS_FOLDER_ID`.
+Folder draft dan aset biner Google Drive tetap privat pada akun pemilik. Google Sheet lama menjadi indeks administrasi: `Admin_Drafts` mencatat status/tema/pasangan/folder Drive, `Admin_Orders` disiapkan untuk CRM pesanan, dan `Admin_PublishLog` mencatat hasil publikasi. JSON lengkap serta media tetap di Drive agar tidak terkena batas ukuran sel dan agar file biner tidak dimasukkan ke spreadsheet. ID folder disimpan otomatis di Script Properties `OA_ADMIN_DRAFTS_FOLDER_ID`.
 
 ## Alur penggunaan
 
@@ -33,6 +35,8 @@ Folder draft Google Drive dibuat otomatis saat draft pertama disimpan dan tetap 
 - Jika panggilan GitHub gagal atau timeout, backend memeriksa apakah `data.json` berstatus `published` sudah benar-benar muncul di `main`. Jika commit tidak terkonfirmasi, proses dilaporkan gagal dan tidak ada file klien parsial yang diterbitkan. Tetap periksa repositori sebelum mencoba ulang setelah kegagalan jaringan.
 
 ## Batasan saat ini
+
+- Integrasi Sheet saat ini menyiapkan tab CRM pesanan dan mencatat indeks draft serta log publikasi. Form CRUD pesanan dan dashboard berbasis pesanan masih tahap berikutnya; jangan menganggap tab `Admin_Orders` sudah memiliki alur UI.
 
 - Pratinjau personal memakai HTML tema dan engine resmi, tetapi data draft serta media dipetakan secara lokal ke Blob URL di iframe. Mode preview mengaktifkan `demoMode` dan `view=portfolio` agar RSVP/buku tamu tidak mengirim data ke backend. Tetap wajib diuji pada runtime Apps Script dan beberapa tema sebelum rilis.
 - Musik katalog hanya menawarkan track dengan `customerUse: true` dan `licenseStatus: user-confirmed`.
