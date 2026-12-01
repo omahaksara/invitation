@@ -47,7 +47,7 @@ async function renderDraftPreview(){
   const frame=$('themePreview'),status=$('previewStatus'),requestId=++s.previewRequestId;
   if(!s.theme){frame.srcdoc='<html><body style="font:14px Arial;padding:28px;color:#777;text-align:center">Pilih tema untuk melihat pratinjau personal.</body></html>';status.textContent='Pilih tema untuk melihat pratinjau personal.';return}
   let draft;
-  try{draft=data()}catch(error){status.textContent='Lengkapi atau perbaiki isian untuk memperbarui pratinjau: '+(error.message||'Data belum valid.');return}
+  try{draft=data()}catch(error){status.textContent='Lengkapi atau perbaiki isian untuk memperbarui pratinjau: '+(error.message||'Data belum valid.');frame.srcdoc='<html><body style="font:14px Arial;padding:28px;color:#777;text-align:center">Data belum valid untuk pratinjau.</body></html>';return}
   const slug=slugify(v('slug'))||'admin-preview',theme=s.theme;
   draft.slug=slug;draft.theme=theme;draft.status='published';draft.demoMode=true;
   const assetMap={},activeBlobs=new Set();
