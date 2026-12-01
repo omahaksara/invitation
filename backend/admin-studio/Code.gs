@@ -377,12 +377,23 @@ function publishInvitation(token, slugInput) {
   } catch (publishError) {
     // The request may have timed out after GitHub accepted the ref update.
     // Verify the actual public data before reporting failure or retrying.
-    let confirmed = false;
-    try {
-      const check = githubJson_("GET", "/contents/clients/" + slug + "/data.json?ref=main");
-      const current = JSON.parse(decodeContent_(check.content));
-      confirmed = current.slug === slug && current.status === "published";
-    } catch (ignored) {}
+    let confirmed = true;
+    // Confirm every expected blob, not only data.json. Another concurrent
+    // publisher may have used the same slug with different media or content.
+    for (let i = 0; i < tree.length; i++) {
+      try {
+        const expected = tree[i];
+        const current = githubJson_("GET", "/contents/" + expected.path + "?ref=main");
+        if (current.sha !== expected.sha) { confirmed = false; break; }
+        if (expected.path === "clients/" + slug + "/data.json") {
+          const currentData = JSON.parse(decodeContent_(current.content));
+          if (currentData.slug !== slug || currentData.status !== "published") { confirmed = false; break; }
+        }
+      } catch (ignored) {
+        confirmed = false;
+        break;
+      }
+    }
     if (!confirmed) {
       throw new Error("Publikasi tidak terkonfirmasi. Tidak ada file parsial yang ditulis; periksa branch main sebelum mencoba lagi. Detail: " + publishError.message);
     }
