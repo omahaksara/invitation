@@ -450,7 +450,8 @@ function normalizeMediaFiles_(files) {
       "audio/mpeg": [".mp3", 12 * 1024 * 1024],
       "audio/mp4": [".m4a", 12 * 1024 * 1024],
       "audio/ogg": [".ogg", 12 * 1024 * 1024],
-      "audio/wav": [".wav", 12 * 1024 * 1024]
+      "audio/wav": [".wav", 12 * 1024 * 1024],
+      "video/mp4": [".mp4", 20 * 1024 * 1024]
     };
     if (!allowed[mime]) throw new Error("Jenis media tidak diizinkan: " + mime);
     const ext = allowed[mime][0];
