@@ -471,6 +471,83 @@ function adminSheet_(name) {
   return sh;
 }
 
+
+function adminSheetText_(value, maxLength) {
+  let text = String(value == null ? "" : value).slice(0, maxLength || 5000);
+  return /^[=+@-]/.test(text) ? "'" + text : text;
+}
+
+function listAdminOrders(token) {
+  requireAdmin_(token);
+  const sh = adminSheet_("Admin_Orders");
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, 11).getValues().filter(function(row) {
+    return row[0];
+  }).map(function(row) {
+    return {
+      orderId: String(row[0]), createdAt: String(row[1]), customerName: String(row[2]),
+      customerContact: String(row[3]), packageName: String(row[4]), theme: String(row[5]),
+      couple: String(row[6]), eventDate: String(row[7]), status: String(row[8]),
+      slug: String(row[9]), notes: String(row[10])
+    };
+  }).reverse();
+}
+
+function saveAdminOrder(token, input) {
+  requireAdmin_(token);
+  if (!input || typeof input !== "object") throw new Error("Data pesanan tidak valid.");
+  const customer = adminSheetText_(input.customerName, 120).trim();
+  const couple = adminSheetText_(input.couple, 160).trim();
+  if (!customer || !couple) throw new Error("Nama pemesan dan nama pasangan wajib diisi.");
+  const allowed = ["new", "waiting-payment", "paid", "in-progress", "review", "published", "cancelled"];
+  const status = String(input.status || "new");
+  if (allowed.indexOf(status) < 0) throw new Error("Status pesanan tidak dikenal.");
+  const sh = adminSheet_("Admin_Orders");
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const id = Utilities.getUuid();
+    sh.appendRow([
+      id, new Date().toISOString(), customer,
+      adminSheetText_(input.customerContact, 120),
+      adminSheetText_(input.packageName, 80),
+      adminSheetText_(input.theme, 80), couple,
+      adminSheetText_(input.eventDate, 40), status,
+      validSlug_(input.slug) || "", adminSheetText_(input.notes, 3000)
+    ]);
+    return { ok: true, orderId: id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateAdminOrderStatus(token, orderId, status, slugInput) {
+  requireAdmin_(token);
+  const allowed = ["new", "waiting-payment", "paid", "in-progress", "review", "published", "cancelled"];
+  if (allowed.indexOf(String(status)) < 0) throw new Error("Status pesanan tidak dikenal.");
+  const id = String(orderId || "").trim();
+  if (!id) throw new Error("ID pesanan wajib diisi.");
+  const sh = adminSheet_("Admin_Orders");
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const last = sh.getLastRow();
+    if (last < 2) throw new Error("Pesanan tidak ditemukan.");
+    const ids = sh.getRange(2, 1, last - 1, 1).getValues();
+    for (let i = 0; i < ids.length; i++) {
+      if (String(ids[i][0]) === id) {
+        sh.getRange(i + 2, 9).setValue(status);
+        if (slugInput !== undefined) sh.getRange(i + 2, 10).setValue(validSlug_(slugInput) || "");
+        return { ok: true, orderId: id, status: status };
+      }
+    }
+    throw new Error("Pesanan tidak ditemukan.");
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function upsertAdminDraftIndex_(data, folder, mediaCount, notes) {
   const sh = adminSheet_("Admin_Drafts");
   const lock = LockService.getScriptLock();
@@ -489,9 +566,9 @@ function upsertAdminDraftIndex_(data, folder, mediaCount, notes) {
       ? "https://omahaksara.github.io/invitation/?c=" + encodeURIComponent(data.slug)
       : "";
     const values = [[
-      String(data.slug || ""), String(groom.nickname || "") + " & " + String(bride.nickname || ""),
-      String(data.theme || ""), status, folder.getId(), new Date().toISOString(),
-      url, Number(mediaCount || 0), String(notes || "").slice(0, 10000)
+      String(data.slug || ""), adminSheetText_(String(groom.nickname || "") + " & " + String(bride.nickname || ""), 160),
+      adminSheetText_(data.theme || "", 80), status, folder.getId(), new Date().toISOString(),
+      url, Number(mediaCount || 0), adminSheetText_(notes || "", 10000)
     ]];
     if (rowNumber) sh.getRange(rowNumber, 1, 1, 9).setValues(values);
     else sh.getRange(sh.getLastRow() + 1, 1, 1, 9).setValues(values);
@@ -506,8 +583,8 @@ function appendAdminPublishLog_(data, result) {
   const bride = data.couple && data.couple.bride || {};
   sh.appendRow([
     new Date().toISOString(), String(data.slug || ""),
-    String(groom.nickname || "") + " & " + String(bride.nickname || ""),
-    String(data.theme || ""), String(result.url || ""),
+    adminSheetText_(String(groom.nickname || "") + " & " + String(bride.nickname || ""), 160),
+    adminSheetText_(data.theme || "", 80), String(result.url || ""),
     String(result.commitSha || ""), Number(result.mediaCount || 0), "published"
   ]);
 }
