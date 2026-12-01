@@ -12,6 +12,8 @@ Folder ini adalah paket sumber untuk **proyek Google Apps Script Admin Studio ya
    - `OA_GITHUB_TOKEN`: fine-grained Personal Access Token.
    - `OA_GITHUB_OWNER`: `omahaksara` (opsional; default ini).
    - `OA_GITHUB_REPO`: `invitation` (opsional; default ini).
+   - `OA_INVITATION_API_URL`: URL deployment Apps Script RSVP/buku tamu yang sudah dipakai undangan aktif. Ambil dari properti `integrations.apiUrl` pada data klien published; gunakan endpoint lama, jangan buat deployment backend baru.
+   - `OA_DEFAULT_TIMEZONE`: `Asia/Makassar` (opsional).
 5. Token GitHub harus dibatasi hanya ke repositori `omahaksara/invitation`, dengan izin minimum `Contents: Read and write` dan `Metadata: Read`. Tidak perlu izin Pull Requests. Jangan gunakan classic token yang memiliki akses semua repositori.
 6. Jalankan fungsi `setupAdminPasswordHash` sekali dari editor Apps Script dan setujui izin. Fungsi mengubah password sementara menjadi hash bersalt lalu menghapus property plaintext.
 7. Pastikan `OA_ADMIN_PASSWORD_SETUP_ONCE` sudah tidak ada. Jangan kirim password atau token ke chat, issue, atau repository.
@@ -36,7 +38,7 @@ Folder draft Google Drive dibuat otomatis saat draft pertama disimpan dan tetap 
 - Maksimal 40 file dan total 25 MB per penyimpanan/publikasi; foto maksimal 6 MB per file, audio maksimal 12 MB. Kompresi foto berjalan di browser: preset awal 2.400 px dan 90%, galeri dibatasi 1.800 px, kualitas bisa diubah. QRIS tidak dikompres lossy; file PNG/JPEG/WebP dipertahankan atau dioptimasi sebagai PNG bila terlalu besar. Form kini mendukung beberapa rekening/metode hadiah tambahan, URL video dan poster, teks ayat Arab, serta metadata SEO.
 - Panel belum mengedit slug klien lama, belum menghapus undangan, dan belum memiliki rollback satu-klik.
 - Publikasi membuat commit langsung ke branch `main` setelah konfirmasi. Pastikan backup tersedia dan jangan menekan Terbitkan sebelum pemeriksaan final.
-- RSVP/buku tamu tetap memakai endpoint lama yang diisikan ke form; file ini tidak mengubah backend produksi.
+- URL backend bersama dapat diatur sekali melalui `OA_INVITATION_API_URL` pada Script Properties Admin Studio dan otomatis diisikan ke form pesanan baru. Backend RSVP/buku tamu produksi tidak diubah. Slug published yang valid akan didaftarkan otomatis ke tab `Settings` saat permintaan RSVP/buku tamu pertama masuk; slug demo dan draft tetap ditolak.
 
 ## Keamanan
 
