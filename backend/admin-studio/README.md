@@ -27,7 +27,7 @@ Folder draft dan aset biner Google Drive tetap privat pada akun pemilik. Google 
 ## Alur penggunaan
 
 - **Simpan draft privat** menyiapkan media di folder staging Drive, lalu mengganti folder aset dan `data.json`. Jika proses sebelum data tersimpan gagal, sistem mencoba mengembalikan folder aset sebelumnya. Tidak ada file yang ditulis ke repositori publik.
-- Draft tersimpan bisa dipilih kembali dari daftar dan dimuat; data formulir, catatan internal admin, serta file media dipulihkan dari Drive.
+- Tombol **Buat pesanan baru** mengosongkan formulir aktif tanpa menghapus draft lama. Draft tersimpan bisa dipilih kembali dari daftar dan dimuat; data formulir, catatan internal admin, serta file media dipulihkan dari Drive.
 - Riwayat publikasi menampilkan undangan yang dibuat melalui Admin Studio, lengkap dengan tema dan tautan yang dapat disalin/dibuka; tersedia juga pesan siap salin untuk dikirim ke pelanggan.
 - **Terbitkan ke undangan** adalah tindakan terpisah dengan konfirmasi eksplisit. Server memvalidasi slug, schema V2, tema aktif, tanggal acara, endpoint API, nomor WhatsApp bila RSVP aktif, serta seluruh referensi aset.
 - Saat publikasi, seluruh media dan `data.json` dibuat sebagai satu Git tree dan satu Git commit. Branch `main` diperbarui satu kali dengan `force: false`; GitHub Pages tidak melihat keadaan setengah unggah. Slug diperiksa lagi terhadap commit dasar yang akan diterbitkan, dan publikasi bersaing yang mengubah `main` akan ditolak, bukan menimpa perubahan.
