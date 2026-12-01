@@ -24,6 +24,22 @@ Folder ini adalah paket sumber untuk **proyek Google Apps Script Admin Studio ya
 
 Folder draft dan aset biner Google Drive tetap privat pada akun pemilik. Google Sheet lama menjadi indeks administrasi: `Admin_Drafts` mencatat status/tema/pasangan/folder Drive, `Admin_Orders` disiapkan untuk CRM pesanan, dan `Admin_PublishLog` mencatat hasil publikasi. JSON lengkap serta media tetap di Drive agar tidak terkena batas ukuran sel dan agar file biner tidak dimasukkan ke spreadsheet. ID folder disimpan otomatis di Script Properties `OA_ADMIN_DRAFTS_FOLDER_ID`.
 
+## Deploy dengan bantuan CLI (opsional)
+
+Untuk komputer yang memiliki Node.js dan akses terminal:
+
+1. Pasang Google Apps Script CLI: `npm install -g @google/clasp`.
+2. Jalankan `clasp login` dan pilih akun Google pemilik Admin Studio.
+3. Buat proyek Apps Script baru di `https://script.google.com/home/start`. Jangan pilih atau mengedit proyek backend RSVP/buku tamu.
+4. Salin Script ID dari URL editor, yaitu bagian setelah `/projects/` dan sebelum `/edit`.
+5. Dari root repository, jalankan `bash scripts/deploy-admin-studio.sh SCRIPT_ID`. Script hanya mengunggah `Code.gs`, `Index.html`, dan `appsscript.json` ke proyek baru tersebut.
+6. Setelah upload, buka proyek Apps Script dan lengkapi Script Properties serta jalankan dua fungsi setup sesuai bagian “Cara memasang” di atas.
+7. Deploy sebagai Web app dengan **Execute as: Me** dan **Who has access: Only myself**. Simpan URL Web app yang dihasilkan.
+
+Untuk deployment berikutnya, gunakan `bash scripts/deploy-admin-studio.sh SCRIPT_ID DEPLOYMENT_ID` agar deployment yang sama diperbarui, bukan membuat URL deployment baru. Jangan jalankan script dengan Script ID proyek RSVP/buku tamu produksi.
+
+Alternatif tanpa terminal: buat proyek baru di Apps Script, lalu salin isi tiga file sumber dari folder `backend/admin-studio/` ke file `Code.gs`, `Index.html`, dan manifest proyek tersebut. Lanjutkan konfigurasi Script Properties dan deployment seperti langkah di atas.
+
 ## Alur penggunaan
 
 - **Simpan draft privat** menyiapkan media di folder staging Drive, lalu mengganti folder aset dan `data.json`. Jika proses sebelum data tersimpan gagal, sistem mencoba mengembalikan folder aset sebelumnya. Tidak ada file yang ditulis ke repositori publik.
