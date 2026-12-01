@@ -64,6 +64,58 @@ function logoutAdmin(token) {
   return { ok: true };
 }
 
+function listInvitationDrafts(token) {
+  requireAdmin_(token);
+  const root = getOrCreateDraftRoot_();
+  const folders = root.getFolders();
+  const drafts = [];
+  while (folders.hasNext()) {
+    const folder = folders.next();
+    const files = folder.getFilesByName("data.json");
+    if (!files.hasNext()) continue;
+    try {
+      const data = JSON.parse(files.next().getBlob().getDataAsString("UTF-8"));
+      drafts.push({
+        slug: folder.getName(),
+        couple: (data.couple && data.couple.groom && data.couple.bride)
+          ? String(data.couple.groom.nickname || "") + " & " + String(data.couple.bride.nickname || "")
+          : folder.getName(),
+        updated: folder.getLastUpdated().toISOString()
+      });
+    } catch (ignored) {}
+  }
+  drafts.sort(function(a, b) { return b.updated.localeCompare(a.updated); });
+  return drafts;
+}
+
+function getInvitationDraft(token, slugInput) {
+  requireAdmin_(token);
+  const slug = validSlug_(slugInput);
+  if (!slug) throw new Error("Slug draft tidak valid.");
+  const folder = getDraftFolder_(slug);
+  if (!folder) throw new Error("Draft tidak ditemukan.");
+  const dataFiles = folder.getFilesByName("data.json");
+  if (!dataFiles.hasNext()) throw new Error("data.json draft tidak ditemukan.");
+  const data = JSON.parse(dataFiles.next().getBlob().getDataAsString("UTF-8"));
+  const assetsFolder = getOrCreateChildFolder_(folder, "assets");
+  const iterator = assetsFolder.getFiles();
+  const media = [];
+  let total = 0;
+  while (iterator.hasNext()) {
+    const file = iterator.next();
+    const blob = file.getBlob();
+    const bytes = blob.getBytes();
+    total += bytes.length;
+    if (total > 25 * 1024 * 1024) throw new Error("Draft media melebihi batas pemuatan 25 MB.");
+    media.push({
+      filename: file.getName(),
+      mime: blob.getContentType(),
+      contentBase64: Utilities.base64Encode(bytes)
+    });
+  }
+  return { ok: true, data: data, media: media };
+}
+
 function getAdminRegistry(token) {
   requireAdmin_(token);
   const registry = githubJson_("GET", "/contents/templates/registry.json?ref=main");
