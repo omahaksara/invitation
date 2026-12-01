@@ -97,7 +97,9 @@ function getInvitationDraft(token, slugInput) {
   if (!folder) throw new Error("Draft tidak ditemukan.");
   const dataFiles = folder.getFilesByName("data.json");
   if (!dataFiles.hasNext()) throw new Error("data.json draft tidak ditemukan.");
-  const data = JSON.parse(dataFiles.next().getBlob().getDataAsString("UTF-8"));
+  const dataFile = dataFiles.next();
+  const data = JSON.parse(dataFile.getBlob().getDataAsString("UTF-8"));
+  if (data.status !== "draft") throw new Error("Draft ini sudah diterbitkan.");
   const assetsFolder = getOrCreateChildFolder_(folder, "assets");
   const iterator = assetsFolder.getFiles();
   const media = [];
@@ -189,7 +191,8 @@ function publishInvitation(token, slugInput) {
   if (!folder) throw new Error("Draft privat tidak ditemukan di Google Drive.");
   const dataFile = folder.getFilesByName("data.json");
   if (!dataFile.hasNext()) throw new Error("File data.json draft tidak ditemukan.");
-  const data = JSON.parse(dataFile.next().getBlob().getDataAsString("UTF-8"));
+  const draftDataFile = dataFile.next();
+  const data = JSON.parse(draftDataFile.getBlob().getDataAsString("UTF-8"));
   if (data.slug !== slug || data.status !== "draft" || data.demoMode === true) {
     throw new Error("Hanya draft valid yang bisa dipublikasikan.");
   }
