@@ -72,68 +72,66 @@ function getAdminRegistry(token) {
 }
 
 /**
- * Create a draft in a dedicated branch and open a PR.
- * Media is uploaded first; data.json is committed last.
- * Existing client slugs are never overwritten by this function.
+ * Save a draft and all media to a private Google Drive folder.
+ * Nothing is written to the public invitation repository at this stage.
  */
 function saveInvitationDraft(token, draft, mediaFiles) {
   requireAdmin_(token);
   const slug = validateDraft_(draft);
-  const cfg = githubConfig_();
   const existing = githubRaw_("GET", "/contents/clients/" + slug + "/data.json?ref=main", null, true);
   if (existing && existing.status === 200) {
-    throw new Error("Slug " + slug + " sudah ada. Fitur revisi klien lama harus melalui alur khusus agar data aktif tidak tertimpa.");
+    throw new Error("Slug " + slug + " sudah ada di web. Jangan menimpa undangan lama dari alur pembuatan baru.");
   }
   if (existing && existing.status !== 404) throw new Error("Gagal memeriksa slug pada repositori.");
   const files = normalizeMediaFiles_(mediaFiles || []);
   validateAssetReferences_(draft, files);
-  const branch = createDraftBranch_(slug);
+  const folder = getOrCreateDraftFolder_(slug);
+  const assetsFolder = getOrCreateChildFolder_(folder, "assets");
   files.forEach(function(file) {
-    githubJson_("PUT", "/contents/clients/" + slug + "/assets/" + file.filename, {
-      message: "Add invitation media for " + slug,
-      branch: branch,
-      content: file.contentBase64
-    });
+    const old = assetsFolder.getFilesByName(file.filename);
+    while (old.hasNext()) old.next().setTrashed(true);
+    assetsFolder.createFile(Utilities.newBlob(
+      Utilities.base64Decode(file.contentBase64), file.mime, file.filename
+    ));
   });
   const cleanDraft = JSON.parse(JSON.stringify(draft));
   cleanDraft.slug = slug;
   cleanDraft.schemaVersion = 2;
   cleanDraft.status = "draft";
   cleanDraft.demoMode = false;
-  githubJson_("PUT", "/contents/clients/" + slug + "/data.json", {
-    message: "Add invitation draft data for " + slug,
-    branch: branch,
-    content: Utilities.base64Encode(JSON.stringify(cleanDraft, null, 2), Utilities.Charset.UTF_8)
-  });
-  const pr = githubJson_("POST", "/pulls", {
-    title: "Invitation draft: " + slug,
-    head: branch,
-    base: "main",
-    body: [
-      "## Draft undangan baru: " + slug,
-      "",
-      "- Dibuat melalui Omah Aksara Admin Studio.",
-      "- Status data tetap `draft`; tidak bisa dibuka melalui short link publik.",
-      "- Foto dan media disimpan di `clients/" + slug + "/assets/`.",
-      "- Periksa tema, semua aset, data acara, endpoint RSVP/buku tamu, dan preview sebelum merge.",
-      "- Jangan ubah status menjadi `published` sebelum pemeriksaan rilis lulus."
-    ].join("\n")
-  });
-  return { ok: true, slug: slug, branch: branch, pullRequestUrl: pr.html_url, pullRequestNumber: pr.number };
+  const json = JSON.stringify(cleanDraft, null, 2);
+  const oldData = folder.getFilesByName("data.json");
+  if (oldData.hasNext()) {
+    oldData.next().setContent(json);
+  } else {
+    folder.createFile("data.json", json, MimeType.JSON);
+  }
+  return {
+    ok: true,
+    slug: slug,
+    folderName: folder.getName(),
+    mediaCount: files.length,
+    privateDraft: true,
+    message: "Draft dan media tersimpan di Google Drive privat. Belum ada file yang dipublikasikan."
+  };
 }
 
 /**
- * Publish is a separate, explicit PR after the draft has been merged and checked.
- * It never edits a published invitation.
+ * Publish is explicit. Only when the admin clicks publish are private assets
+ * copied into the public invitation repo. data.json is written last so a
+ * partially uploaded asset set cannot create a live invitation.
  */
-function preparePublishPullRequest(token, slugInput) {
+function publishInvitation(token, slugInput) {
   requireAdmin_(token);
   const slug = validSlug_(slugInput);
   if (!slug || slug === "demo-katalog") throw new Error("Slug tidak valid untuk publikasi.");
-  const current = githubJson_("GET", "/contents/clients/" + slug + "/data.json?ref=main");
-  const data = JSON.parse(decodeContent_(current.content));
+  const folder = getDraftFolder_(slug);
+  if (!folder) throw new Error("Draft privat tidak ditemukan di Google Drive.");
+  const dataFile = folder.getFilesByName("data.json");
+  if (!dataFile.hasNext()) throw new Error("File data.json draft tidak ditemukan.");
+  const data = JSON.parse(dataFile.next().getBlob().getDataAsString("UTF-8"));
   if (data.slug !== slug || data.status !== "draft" || data.demoMode === true) {
-    throw new Error("Hanya data draft klien yang bisa disiapkan untuk publikasi.");
+    throw new Error("Hanya draft valid yang bisa dipublikasikan.");
   }
   validateDraft_(data);
   const registry = JSON.parse(decodeContent_(githubJson_("GET", "/contents/templates/registry.json?ref=main").content));
@@ -146,27 +144,88 @@ function preparePublishPullRequest(token, slugInput) {
   if (data.features && data.features.rsvp && !(data.rsvp && /^\d{8,15}$/.test(String(data.rsvp.whatsappNumber || "")))) {
     throw new Error("Nomor WhatsApp RSVP wajib diisi dalam format internasional, misalnya 62812...");
   }
-  const branch = createDraftBranch_(slug + "-publish");
-  data.status = "published";
-  githubJson_("PUT", "/contents/clients/" + slug + "/data.json", {
-    message: "Prepare publication for " + slug,
-    branch: branch,
-    sha: current.sha,
-    content: Utilities.base64Encode(JSON.stringify(data, null, 2), Utilities.Charset.UTF_8)
-  });
-  const pr = githubJson_("POST", "/pulls", {
-    title: "Publish invitation: " + slug,
-    head: branch,
-    base: "main",
-    body: [
-      "## Siapkan publikasi undangan: " + slug,
-      "",
-      "Perubahan ini hanya mengubah status draft menjadi published.",
-      "Pastikan seluruh aset tersedia, tema dan tampilan sudah diperiksa, serta RSVP/buku tamu diuji pada endpoint yang benar.",
-      "Merge PR ini akan membuat undangan dapat diakses publik."
-    ].join("\n")
-  });
-  return { ok: true, slug: slug, pullRequestUrl: pr.html_url, pullRequestNumber: pr.number };
+  const existing = githubRaw_("GET", "/contents/clients/" + slug + "/data.json?ref=main", null, true);
+  if (existing && existing.status === 200) throw new Error("Slug sudah ada di repositori. Publikasi dibatalkan agar data lama tidak tertimpa.");
+  if (existing && existing.status !== 404) throw new Error("Gagal memeriksa slug pada repositori.");
+  const assetsFolder = getOrCreateChildFolder_(folder, "assets");
+  const driveFiles = assetsFolder.getFiles();
+  const media = [];
+  while (driveFiles.hasNext()) {
+    const file = driveFiles.next();
+    const blob = file.getBlob();
+    media.push({
+      filename: file.getName(),
+      mime: blob.getContentType(),
+      contentBase64: Utilities.base64Encode(blob.getBytes())
+    });
+  }
+  const normalized = normalizeMediaFiles_(media);
+  validateAssetReferences_(data, normalized);
+  const uploaded = [];
+  try {
+    normalized.forEach(function(file) {
+      const result = githubJson_("PUT", "/contents/clients/" + slug + "/assets/" + file.filename, {
+        message: "Publish invitation media for " + slug,
+        branch: "main",
+        content: file.contentBase64
+      });
+      uploaded.push({ path: "clients/" + slug + "/assets/" + file.filename, sha: result.content.sha });
+    });
+    data.status = "published";
+    data.demoMode = false;
+    const published = githubJson_("PUT", "/contents/clients/" + slug + "/data.json", {
+      message: "Publish invitation data for " + slug,
+      branch: "main",
+      content: Utilities.base64Encode(JSON.stringify(data, null, 2), Utilities.Charset.UTF_8)
+    });
+    folder.setDescription("Published " + new Date().toISOString() + " — GitHub commit " + (published.commit && published.commit.sha || ""));
+    return {
+      ok: true,
+      slug: slug,
+      url: "https://omahaksara.github.io/invitation/?c=" + encodeURIComponent(slug),
+      commitSha: published.commit && published.commit.sha || "",
+      mediaCount: normalized.length,
+      message: "Undangan dipublikasikan. Periksa URL dan lakukan uji RSVP/buku tamu."
+    };
+  } catch (error) {
+    // Best-effort rollback of media if data.json was not committed.
+    uploaded.forEach(function(item) {
+      try {
+        githubJson_("DELETE", "/contents/" + item.path, {
+          message: "Rollback incomplete invitation publish for " + slug,
+          sha: item.sha,
+          branch: "main"
+        });
+      } catch (ignored) {}
+    });
+    throw new Error("Publikasi gagal. Upload media yang sempat berhasil sudah dicoba dibatalkan. Detail: " + error.message);
+  }
+}
+
+function getOrCreateDraftRoot_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty("OA_ADMIN_DRAFTS_FOLDER_ID");
+  if (id) return DriveApp.getFolderById(id);
+  const folder = DriveApp.createFolder("Omah Aksara Admin Drafts");
+  props.setProperty("OA_ADMIN_DRAFTS_FOLDER_ID", folder.getId());
+  return folder;
+}
+
+function getOrCreateDraftFolder_(slug) {
+  const root = getOrCreateDraftRoot_();
+  const folders = root.getFoldersByName(slug);
+  return folders.hasNext() ? folders.next() : root.createFolder(slug);
+}
+
+function getDraftFolder_(slug) {
+  const root = getOrCreateDraftRoot_();
+  const folders = root.getFoldersByName(slug);
+  return folders.hasNext() ? folders.next() : null;
+}
+
+function getOrCreateChildFolder_(parent, name) {
+  const folders = parent.getFoldersByName(name);
+  return folders.hasNext() ? folders.next() : parent.createFolder(name);
 }
 
 function validateDraft_(draft) {
