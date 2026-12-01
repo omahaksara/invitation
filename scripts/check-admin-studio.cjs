@@ -40,6 +40,7 @@ assert.ok(manifest.oauthScopes.includes("https://www.googleapis.com/auth/script.
 
 assert.match(backend, /PropertiesService\.getScriptProperties\(\)/);
 assert.match(backend, /CacheService\.getScriptCache\(\)/);
+assert.match(backend, /OA_INVITATION_API_URL/);
 assert.match(backend, /DriveApp\.createFolder\(/);
 assert.match(backend, /assets-staging-/);
 assert.match(backend, /assets-backup-/);
