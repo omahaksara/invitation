@@ -75,6 +75,7 @@ function listInvitationDrafts(token) {
     if (!files.hasNext()) continue;
     try {
       const data = JSON.parse(files.next().getBlob().getDataAsString("UTF-8"));
+      if (data.status !== "draft") continue;
       drafts.push({
         slug: folder.getName(),
         couple: (data.couple && data.couple.groom && data.couple.bride)
@@ -239,7 +240,10 @@ function publishInvitation(token, slugInput) {
       content: Utilities.base64Encode(JSON.stringify(data, null, 2), Utilities.Charset.UTF_8)
     });
     dataCommitted = true;
-    try { folder.setDescription("Published " + new Date().toISOString() + " — GitHub commit " + (published.commit && published.commit.sha || "")); } catch (ignored) {}
+    try {
+      draftDataFile.setContent(JSON.stringify(data, null, 2));
+      folder.setDescription("Published " + new Date().toISOString() + " — GitHub commit " + (published.commit && published.commit.sha || ""));
+    } catch (ignored) {}
     return {
       ok: true,
       slug: slug,
