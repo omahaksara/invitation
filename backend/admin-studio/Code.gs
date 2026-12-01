@@ -162,6 +162,7 @@ function publishInvitation(token, slugInput) {
   const normalized = normalizeMediaFiles_(media);
   validateAssetReferences_(data, normalized);
   const uploaded = [];
+  let dataCommitted = false;
   try {
     normalized.forEach(function(file) {
       const result = githubJson_("PUT", "/contents/clients/" + slug + "/assets/" + file.filename, {
@@ -178,7 +179,8 @@ function publishInvitation(token, slugInput) {
       branch: "main",
       content: Utilities.base64Encode(JSON.stringify(data, null, 2), Utilities.Charset.UTF_8)
     });
-    folder.setDescription("Published " + new Date().toISOString() + " — GitHub commit " + (published.commit && published.commit.sha || ""));
+    dataCommitted = true;
+    try { folder.setDescription("Published " + new Date().toISOString() + " — GitHub commit " + (published.commit && published.commit.sha || "")); } catch (ignored) {}
     return {
       ok: true,
       slug: slug,
@@ -188,17 +190,27 @@ function publishInvitation(token, slugInput) {
       message: "Undangan dipublikasikan. Periksa URL dan lakukan uji RSVP/buku tamu."
     };
   } catch (error) {
-    // Best-effort rollback of media if data.json was not committed.
-    uploaded.forEach(function(item) {
+    // If the final API response was lost, verify whether data.json actually went live before rollback.
+    if (!dataCommitted) {
       try {
-        githubJson_("DELETE", "/contents/" + item.path, {
-          message: "Rollback incomplete invitation publish for " + slug,
-          sha: item.sha,
-          branch: "main"
-        });
+        const check = githubJson_("GET", "/contents/clients/" + slug + "/data.json?ref=main");
+        const current = JSON.parse(decodeContent_(check.content));
+        dataCommitted = current.slug === slug && current.status === "published";
       } catch (ignored) {}
-    });
-    throw new Error("Publikasi gagal. Upload media yang sempat berhasil sudah dicoba dibatalkan. Detail: " + error.message);
+    }
+    if (!dataCommitted) {
+      uploaded.forEach(function(item) {
+        try {
+          githubJson_("DELETE", "/contents/" + item.path, {
+            message: "Rollback incomplete invitation publish for " + slug,
+            sha: item.sha,
+            branch: "main"
+          });
+        } catch (ignored) {}
+      });
+      throw new Error("Publikasi gagal. Upload media yang sempat berhasil sudah dicoba dibatalkan. Detail: " + error.message);
+    }
+    throw new Error("Data undangan sudah tercatat sebagai published, tetapi respons akhir gagal. Periksa URL undangan sebelum mencoba lagi: " + error.message);
   }
 }
 
