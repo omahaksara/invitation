@@ -22,7 +22,7 @@ Folder draft Google Drive dibuat otomatis saat draft pertama disimpan dan tetap 
 
 ## Alur penggunaan
 
-- **Simpan draft privat** menyimpan `data.json` dan foto/audio ke Google Drive privat. Tidak ada file yang ditulis ke repositori publik.
+- **Simpan draft privat** menyiapkan media di folder staging Drive, lalu mengganti folder aset dan `data.json`. Jika proses sebelum data tersimpan gagal, sistem mencoba mengembalikan folder aset sebelumnya. Tidak ada file yang ditulis ke repositori publik.
 - Draft tersimpan bisa dipilih kembali dari daftar dan dimuat; data formulir serta file media dipulihkan dari Drive.
 - **Terbitkan ke undangan** adalah tindakan terpisah dengan konfirmasi eksplisit. Server memvalidasi slug, schema V2, tema aktif, tanggal acara, endpoint API, nomor WhatsApp bila RSVP aktif, serta seluruh referensi aset.
 - Saat publikasi, seluruh media dan `data.json` dibuat sebagai satu Git tree dan satu Git commit. Branch `main` diperbarui satu kali dengan `force: false`; GitHub Pages tidak melihat keadaan setengah unggah. Slug diperiksa lagi terhadap commit dasar yang akan diterbitkan, dan publikasi bersaing yang mengubah `main` akan ditolak, bukan menimpa perubahan.
