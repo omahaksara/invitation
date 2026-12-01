@@ -312,6 +312,16 @@ function publishInvitation(token, slugInput) {
     throw new Error("Tidak dapat memastikan slug unik pada commit dasar.");
   }
   const baseCommit = githubJson_("GET", "/git/commits/" + baseCommitSha);
+  // Check the target path against the exact commit used as the new commit's parent.
+  // The earlier preflight check is only a fast failure; this closes the race where
+  // another publisher creates the slug between preflight and base-ref resolution.
+  const basePath = githubRaw_("GET", "/contents/clients/" + slug + "/data.json?ref=" + baseCommitSha, null, true);
+  if (basePath && basePath.status === 200) {
+    throw new Error("Slug sudah ada pada commit dasar publikasi. Tidak ada data lama yang ditimpa.");
+  }
+  if (basePath && basePath.status !== 404) {
+    throw new Error("Tidak dapat memastikan slug pada commit dasar. Publikasi dibatalkan.");
+  }
   const tree = [];
 
   normalized.forEach(function(file) {
