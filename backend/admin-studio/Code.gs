@@ -14,6 +14,7 @@
  */
 const OA_ADMIN_CACHE_TTL = 21600;
 const OA_ADMIN_API = "https://api.github.com";
+const OA_ADMIN_DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbxTtUh596hMTnZOboQWgFgRzXveS9H_crcGlaYc6hXJPzV_S5jTCQuuLTzd9jFg69Z_Aw/exec";
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile("Index")
@@ -63,7 +64,7 @@ function getAdminDefaults(token) {
   requireAdmin_(token);
   const props = PropertiesService.getScriptProperties();
   return {
-    apiUrl: props.getProperty("OA_INVITATION_API_URL") || "",
+    apiUrl: props.getProperty("OA_INVITATION_API_URL") || OA_ADMIN_DEFAULT_API_URL,
     timezone: props.getProperty("OA_DEFAULT_TIMEZONE") || "Asia/Makassar"
   };
 }
