@@ -43,6 +43,8 @@ assert.match(backend, /PropertiesService\.getScriptProperties\(\)/);
 assert.match(backend, /CacheService\.getScriptCache\(\)/);
 assert.match(backend, /OA_INVITATION_API_URL/);
 assert.match(backend, /OA_ADMIN_DEFAULT_API_URL/);
+assert.match(backend, /deriveAdminPasswordHash_/);
+assert.match(backend, /OA_ADMIN_PASSWORD_ITERATIONS/);
 assert.match(backend, /video\/mp4/);
 assert.match(backend, /DriveApp\.createFolder\(/);
 assert.match(backend, /assets-staging-/);
