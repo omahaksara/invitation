@@ -98,6 +98,33 @@ function listInvitationDrafts(token) {
   return drafts;
 }
 
+function listPublishedInvitations(token) {
+  requireAdmin_(token);
+  const root = getOrCreateDraftRoot_();
+  const folders = root.getFolders();
+  const items = [];
+  while (folders.hasNext()) {
+    const folder = folders.next();
+    const files = folder.getFilesByName("data.json");
+    if (!files.hasNext()) continue;
+    try {
+      const data = JSON.parse(files.next().getBlob().getDataAsString("UTF-8"));
+      if (data.status !== "published" || data.demoMode === true) continue;
+      const groom = data.couple && data.couple.groom || {};
+      const bride = data.couple && data.couple.bride || {};
+      items.push({
+        slug: data.slug,
+        couple: String(groom.nickname || "") + " & " + String(bride.nickname || ""),
+        theme: String(data.theme || ""),
+        updated: folder.getLastUpdated().toISOString(),
+        url: "https://omahaksara.github.io/invitation/?c=" + encodeURIComponent(data.slug)
+      });
+    } catch (ignored) {}
+  }
+  items.sort(function(a, b) { return b.updated.localeCompare(a.updated); });
+  return items;
+}
+
 function getInvitationDraft(token, slugInput) {
   requireAdmin_(token);
   const slug = validSlug_(slugInput);
