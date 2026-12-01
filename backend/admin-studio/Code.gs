@@ -255,8 +255,8 @@ function saveInvitationDraft(token, draft, mediaFiles, adminNotes) {
 
 /**
  * Publish is explicit. Only when the admin clicks publish are private assets
- * copied into the public invitation repo. data.json is written last so a
- * partially uploaded asset set cannot create a live invitation.
+ * copied into the public invitation repo. All media and data.json are placed
+ * in one Git tree and one commit so GitHub Pages never sees a partial client.
  */
 function publishInvitation(token, slugInput) {
   requireAdmin_(token);
