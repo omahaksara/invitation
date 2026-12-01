@@ -138,44 +138,69 @@ function saveInvitationDraft(token, draft, mediaFiles) {
     throw new Error("Slug " + slug + " sudah ada di web. Jangan menimpa undangan lama dari alur pembuatan baru.");
   }
   if (existing && existing.status !== 404) throw new Error("Gagal memeriksa slug pada repositori.");
+
   const files = normalizeMediaFiles_(mediaFiles || []);
   validateAssetReferences_(draft, files);
   const folder = getOrCreateDraftFolder_(slug);
-  const assetsFolder = getOrCreateChildFolder_(folder, "assets");
-  files.forEach(function(file) {
-    const old = assetsFolder.getFilesByName(file.filename);
-    while (old.hasNext()) old.next().setTrashed(true);
-    assetsFolder.createFile(Utilities.newBlob(
-      Utilities.base64Decode(file.contentBase64), file.mime, file.filename
-    ));
-  });
-  const cleanDraft = JSON.parse(JSON.stringify(draft));
-  cleanDraft.slug = slug;
-  cleanDraft.schemaVersion = 2;
-  cleanDraft.status = "draft";
-  cleanDraft.demoMode = false;
-  const json = JSON.stringify(cleanDraft, null, 2);
-  const retained = {};
-  files.forEach(function(file) { retained[file.filename] = true; });
-  const existingAssets = assetsFolder.getFiles();
-  while (existingAssets.hasNext()) {
-    const asset = existingAssets.next();
-    if (!retained[asset.getName()]) asset.setTrashed(true);
+  const stagingName = "assets-staging-" + Utilities.getUuid().replace(/-/g, "");
+  const staging = folder.createFolder(stagingName);
+  let previousAssets = null;
+  let newAssets = null;
+  let dataCommitted = false;
+
+  try {
+    files.forEach(function(file) {
+      staging.createFile(Utilities.newBlob(
+        Utilities.base64Decode(file.contentBase64), file.mime, file.filename
+      ));
+    });
+
+    const currentAssets = folder.getFoldersByName("assets");
+    if (currentAssets.hasNext()) {
+      previousAssets = currentAssets.next();
+      previousAssets.setName("assets-backup-" + Utilities.getUuid().replace(/-/g, ""));
+    }
+    staging.setName("assets");
+    newAssets = staging;
+
+    const cleanDraft = JSON.parse(JSON.stringify(draft));
+    cleanDraft.slug = slug;
+    cleanDraft.schemaVersion = 2;
+    cleanDraft.status = "draft";
+    cleanDraft.demoMode = false;
+    const json = JSON.stringify(cleanDraft, null, 2);
+    const oldData = folder.getFilesByName("data.json");
+    if (oldData.hasNext()) {
+      oldData.next().setContent(json);
+    } else {
+      folder.createFile("data.json", json, MimeType.JSON);
+    }
+    dataCommitted = true;
+
+    if (previousAssets) {
+      try { previousAssets.setTrashed(true); } catch (ignored) {}
+    }
+    return {
+      ok: true,
+      slug: slug,
+      folderName: folder.getName(),
+      mediaCount: files.length,
+      privateDraft: true,
+      message: "Draft dan media tersimpan di Google Drive privat. Belum ada file yang dipublikasikan."
+    };
+  } catch (error) {
+    if (!dataCommitted) {
+      if (newAssets) {
+        try { newAssets.setTrashed(true); } catch (ignored) {}
+      } else {
+        try { staging.setTrashed(true); } catch (ignored) {}
+      }
+      if (previousAssets) {
+        try { previousAssets.setName("assets"); } catch (ignored) {}
+      }
+    }
+    throw new Error("Penyimpanan draft gagal. Versi aset sebelumnya dipertahankan bila pemulihan Drive berhasil. Detail: " + error.message);
   }
-  const oldData = folder.getFilesByName("data.json");
-  if (oldData.hasNext()) {
-    oldData.next().setContent(json);
-  } else {
-    folder.createFile("data.json", json, MimeType.JSON);
-  }
-  return {
-    ok: true,
-    slug: slug,
-    folderName: folder.getName(),
-    mediaCount: files.length,
-    privateDraft: true,
-    message: "Draft dan media tersimpan di Google Drive privat. Belum ada file yang dipublikasikan."
-  };
 }
 
 /**
