@@ -37,7 +37,10 @@ assert.ok(manifest.oauthScopes.includes("https://www.googleapis.com/auth/spreads
   "listInvitationDrafts",
   "listPublishedInvitations",
   "getInvitationDraft",
-  "publishInvitation"
+  "publishInvitation",
+  "listAdminOrders",
+  "saveAdminOrder",
+  "updateAdminOrderStatus"
 ].forEach((name) => assert.match(backend, new RegExp("function " + name + "\\s*\\(")));
 
 assert.match(backend, /PropertiesService\.getScriptProperties\(\)/);
