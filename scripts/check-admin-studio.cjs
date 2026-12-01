@@ -88,6 +88,8 @@ assert.match(html, /id="newProject"/);
 assert.match(html, /function resetProject/);
 assert.match(html, /id="copyCustomerMessage"/);
 assert.match(html, /id="copyPublishedMessage"/);
+assert.match(html, /https:\/\/wa\.me\//);
+assert.match(html, /rsvp:\{enabled:f\.rsvp,whatsappNumber:wa/);
 assert.match(html, /function customerMessage/);
 assert.doesNotMatch(html, /c=demo-katalog&theme=/);
 
