@@ -92,6 +92,9 @@ assert.match(html, /rsvp:\{enabled:f\.rsvp,whatsappNumber:wa/);
 assert.match(html, /function customerMessage/);
 assert.doesNotMatch(html, /c=demo-katalog&theme=/);
 
+assert.match(html, /id="storyFiles"/);
+assert.match(html, /story-\x27\+\(i\+1\)/);
+assert.match(html, /foto\|x\.photo\|x\.image/);
 assert.match(html, /id="videoUrl"/);
 assert.match(html, /id="quoteArabic"/);
 assert.match(html, /id="seoDescription"/);
