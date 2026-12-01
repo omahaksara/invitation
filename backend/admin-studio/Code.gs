@@ -35,8 +35,10 @@ function setupAdminPasswordHash() {
     throw new Error("Set OA_ADMIN_PASSWORD_SETUP_ONCE to a unique password of at least 12 characters, then run again.");
   }
   const salt = Utilities.getUuid() + Utilities.getUuid();
+  const iterations = 50000;
   p.setProperty("OA_ADMIN_PASSWORD_SALT", salt);
-  p.setProperty("OA_ADMIN_PASSWORD_HASH", sha256Hex_(salt + password));
+  p.setProperty("OA_ADMIN_PASSWORD_ITERATIONS", String(iterations));
+  p.setProperty("OA_ADMIN_PASSWORD_HASH", deriveAdminPasswordHash_(password, salt, iterations));
   p.deleteProperty("OA_ADMIN_PASSWORD_SETUP_ONCE");
   return "Password hash saved. Temporary plaintext property removed.";
 }
@@ -49,7 +51,8 @@ function verifyAdminPassword(password) {
   const cache = CacheService.getScriptCache();
   const fails = Number(cache.get("OA_ADMIN_LOGIN_FAILURES") || 0);
   if (fails >= 7) throw new Error("Login temporarily locked. Try again in 15 minutes.");
-  const actual = sha256Hex_(salt + String(password || ""));
+  const iterations = Number(p.getProperty("OA_ADMIN_PASSWORD_ITERATIONS") || 50000);
+  const actual = deriveAdminPasswordHash_(String(password || ""), salt, iterations);
   if (!constantTimeEqual_(actual, expected)) {
     cache.put("OA_ADMIN_LOGIN_FAILURES", String(fails + 1), 900);
     throw new Error("Password tidak cocok.");
@@ -565,10 +568,17 @@ function requireAdmin_(token) {
   }
 }
 
-function sha256Hex_(value) {
-  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, value, Utilities.Charset.UTF_8)
-    .map(function(b) { return ("0" + ((b + 256) % 256).toString(16)).slice(-2); })
-    .join("");
+function deriveAdminPasswordHash_(password, salt, iterations) {
+  // PBKDF2-HMAC-SHA256, one 256-bit output block.
+  const saltBlock = Utilities.newBlob(String(salt), "text/plain").getBytes().concat([0, 0, 0, 1]);
+  const rounds = Math.max(10000, Math.min(100000, Number(iterations) || 50000));
+  let u = Utilities.computeHmacSha256Signature(saltBlock, String(password), Utilities.Charset.UTF_8);
+  const result = u.slice();
+  for (let round = 1; round < rounds; round++) {
+    u = Utilities.computeHmacSha256Signature(u, String(password), Utilities.Charset.UTF_8);
+    for (let i = 0; i < result.length; i++) result[i] = (result[i] ^ u[i]) & 255;
+  }
+  return result.map(function(b) { return ("0" + (b & 255).toString(16)).slice(-2); }).join("");
 }
 
 function constantTimeEqual_(a, b) {
