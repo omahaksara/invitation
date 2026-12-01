@@ -100,7 +100,14 @@ function saveInvitationDraft(token, draft, mediaFiles) {
   cleanDraft.status = "draft";
   cleanDraft.demoMode = false;
   const json = JSON.stringify(cleanDraft, null, 2);
-  const retained = {};\n  files.forEach(function(file) { retained[file.filename] = true; });\n  const existingAssets = assetsFolder.getFiles();\n  while (existingAssets.hasNext()) { const asset = existingAssets.next(); if (!retained[asset.getName()]) asset.setTrashed(true); }\n  const oldData = folder.getFilesByName("data.json");
+  const retained = {};
+  files.forEach(function(file) { retained[file.filename] = true; });
+  const existingAssets = assetsFolder.getFiles();
+  while (existingAssets.hasNext()) {
+    const asset = existingAssets.next();
+    if (!retained[asset.getName()]) asset.setTrashed(true);
+  }
+  const oldData = folder.getFilesByName("data.json");
   if (oldData.hasNext()) {
     oldData.next().setContent(json);
   } else {
