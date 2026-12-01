@@ -62,6 +62,13 @@ assert.match(backend, /\/git\/commits/);
 assert.match(backend, /force: false/);
 assert.match(backend, /basePath[\s\S]*baseCommitSha/, "Publish must check slug against the exact base commit");
 assert.match(html, /id="extraAccounts"/);
+assert.match(html, /function renderDraftPreview/);
+assert.match(html, /view=portfolio/);
+assert.match(html, /demoMode=true/);
+assert.match(html, /previewAssetMap/);
+assert.match(html, /id="previewStatus"/);
+assert.doesNotMatch(html, /c=demo-katalog&theme=/);
+
 assert.match(html, /id="videoUrl"/);
 assert.match(html, /id="quoteArabic"/);
 assert.match(html, /id="seoDescription"/);
