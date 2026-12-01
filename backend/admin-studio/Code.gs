@@ -226,13 +226,17 @@ function saveInvitationDraft(token, draft, mediaFiles, adminNotes) {
     if (previousAssets) {
       try { previousAssets.setTrashed(true); } catch (ignored) {}
     }
+    let sheetWarning = "";
+    try { upsertAdminDraftIndex_(cleanDraft, folder, files.length, adminNotes); }
+    catch (sheetError) { sheetWarning = " Draft dan media sudah aman di Drive, tetapi indeks Google Sheet belum tersinkron: " + sheetError.message; }
     return {
       ok: true,
       slug: slug,
       folderName: folder.getName(),
       mediaCount: files.length,
       privateDraft: true,
-      message: "Draft dan media tersimpan di Google Drive privat. Belum ada file yang dipublikasikan."
+      sheetSynced: !sheetWarning,
+      message: "Draft dan media tersimpan di Google Drive privat; indeks administrasi Google Sheet " + (sheetWarning ? "perlu disinkronkan." : "berhasil diperbarui.") + " Belum ada file yang dipublikasikan." + sheetWarning
     };
   } catch (error) {
     if (!dataCommitted) {
@@ -390,7 +394,7 @@ function publishInvitation(token, slugInput) {
     folder.setDescription("Published " + new Date().toISOString() + " — GitHub commit " + newCommit.sha);
   } catch (ignored) {}
 
-  return {
+  const publishResult = {
     ok: true,
     slug: slug,
     url: "https://omahaksara.github.io/invitation/?c=" + encodeURIComponent(slug),
@@ -399,6 +403,113 @@ function publishInvitation(token, slugInput) {
     atomicPublish: true,
     message: "Undangan diterbitkan dalam satu commit. Periksa URL dan lakukan uji RSVP/buku tamu."
   };
+  try {
+    upsertAdminDraftIndex_(data, folder, normalized.length, "");
+    appendAdminPublishLog_(data, publishResult);
+  } catch (sheetError) {
+    publishResult.sheetSynced = false;
+    publishResult.message += " Publikasi berhasil, tetapi pencatatan Google Sheet gagal: " + sheetError.message;
+  }
+  return publishResult;
+
+}
+
+
+/**
+ * Google Sheet lama dipakai sebagai indeks/CRM Admin Studio.
+ * Hanya membuat/menulis tab berawalan Admin_; tab produksi tidak disentuh.
+ * Set OA_ADMIN_SPREADSHEET_ID pada Script Properties ke ID spreadsheet yang sudah ada.
+ */
+const OA_ADMIN_SHEET_HEADERS = {
+  Admin_Drafts: ["slug","couple","theme","status","driveFolderId","updatedAt","publishedUrl","mediaCount","adminNotes"],
+  Admin_Orders: ["orderId","createdAt","customerName","customerContact","package","theme","couple","eventDate","status","slug","notes"],
+  Admin_PublishLog: ["publishedAt","slug","couple","theme","url","commitSha","mediaCount","result"]
+};
+
+function getAdminSpreadsheet_() {
+  const id = PropertiesService.getScriptProperties().getProperty("OA_ADMIN_SPREADSHEET_ID");
+  if (!id) throw new Error("Script Property OA_ADMIN_SPREADSHEET_ID belum diatur ke ID Google Sheet Omah Aksara yang sudah ada.");
+  return SpreadsheetApp.openById(id);
+}
+
+/** Jalankan sekali manual setelah mengatur OA_ADMIN_SPREADSHEET_ID. */
+function setupAdminWorkspace() {
+  const ss = getAdminSpreadsheet_();
+  Object.keys(OA_ADMIN_SHEET_HEADERS).forEach(function(name) {
+    let sh = ss.getSheetByName(name);
+    if (!sh) sh = ss.insertSheet(name);
+    const headers = OA_ADMIN_SHEET_HEADERS[name];
+    const first = sh.getRange(1, 1, 1, headers.length).getValues()[0];
+    const empty = first.every(function(v) { return v === ""; });
+    if (empty) {
+      sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+      sh.setFrozenRows(1);
+    } else if (headers.some(function(h, i) { return first[i] !== h; })) {
+      throw new Error("Header tab " + name + " tidak sesuai. Tidak ada perubahan otomatis pada tab tersebut.");
+    }
+  });
+  return { ok: true, spreadsheetName: ss.getName(), tabs: Object.keys(OA_ADMIN_SHEET_HEADERS) };
+}
+
+function adminSheet_(name) {
+  if (!Object.prototype.hasOwnProperty.call(OA_ADMIN_SHEET_HEADERS, name)) {
+    throw new Error("Tab Admin tidak dikenal.");
+  }
+  const ss = getAdminSpreadsheet_();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    const headers = OA_ADMIN_SHEET_HEADERS[name];
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sh.setFrozenRows(1);
+  }
+  const expected = OA_ADMIN_SHEET_HEADERS[name];
+  const actual = sh.getRange(1, 1, 1, expected.length).getValues()[0];
+  if (expected.some(function(h, i) { return actual[i] !== h; })) {
+    throw new Error("Struktur tab " + name + " berubah. Operasi dihentikan agar data tidak tertulis ke kolom yang salah.");
+  }
+  return sh;
+}
+
+function upsertAdminDraftIndex_(data, folder, mediaCount, notes) {
+  const sh = adminSheet_("Admin_Drafts");
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const last = sh.getLastRow();
+    const rows = last > 1 ? sh.getRange(2, 1, last - 1, 9).getValues() : [];
+    let rowNumber = 0;
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]) === String(data.slug)) { rowNumber = i + 2; break; }
+    }
+    const groom = data.couple && data.couple.groom || {};
+    const bride = data.couple && data.couple.bride || {};
+    const status = data.status === "published" ? "published" : "draft";
+    const url = status === "published"
+      ? "https://omahaksara.github.io/invitation/?c=" + encodeURIComponent(data.slug)
+      : "";
+    const values = [[
+      String(data.slug || ""), String(groom.nickname || "") + " & " + String(bride.nickname || ""),
+      String(data.theme || ""), status, folder.getId(), new Date().toISOString(),
+      url, Number(mediaCount || 0), String(notes || "").slice(0, 10000)
+    ]];
+    if (rowNumber) sh.getRange(rowNumber, 1, 1, 9).setValues(values);
+    else sh.getRange(sh.getLastRow() + 1, 1, 1, 9).setValues(values);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function appendAdminPublishLog_(data, result) {
+  const sh = adminSheet_("Admin_PublishLog");
+  const groom = data.couple && data.couple.groom || {};
+  const bride = data.couple && data.couple.bride || {};
+  sh.appendRow([
+    new Date().toISOString(), String(data.slug || ""),
+    String(groom.nickname || "") + " & " + String(bride.nickname || ""),
+    String(data.theme || ""), String(result.url || ""),
+    String(result.commitSha || ""), Number(result.mediaCount || 0), "published"
+  ]);
 }
 
 function getOrCreateDraftRoot_() {
