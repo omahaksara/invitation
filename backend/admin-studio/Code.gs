@@ -237,6 +237,13 @@ function publishInvitation(token, slugInput) {
   // GitHub Pages can therefore never observe a half-uploaded invitation.
   const baseRef = githubJson_("GET", "/git/ref/heads/main");
   const baseCommitSha = baseRef.object.sha;
+  const exactBaseCheck = githubRaw_("GET", "/contents/clients/" + slug + "/data.json?ref=" + encodeURIComponent(baseCommitSha), null, true);
+  if (exactBaseCheck && exactBaseCheck.status === 200) {
+    throw new Error("Slug sudah ada pada commit dasar publikasi. Publikasi dibatalkan.");
+  }
+  if (exactBaseCheck && exactBaseCheck.status !== 404) {
+    throw new Error("Tidak dapat memastikan slug unik pada commit dasar.");
+  }
   const baseCommit = githubJson_("GET", "/git/commits/" + baseCommitSha);
   const tree = [];
 
