@@ -29,6 +29,7 @@ assert.equal(manifest.webapp.executeAs, "USER_DEPLOYING");
 assert.equal(manifest.webapp.access, "MYSELF");
 assert.ok(manifest.oauthScopes.includes("https://www.googleapis.com/auth/drive"));
 assert.ok(manifest.oauthScopes.includes("https://www.googleapis.com/auth/script.external_request"));
+assert.ok(manifest.oauthScopes.includes("https://www.googleapis.com/auth/spreadsheets"));
 
 [
   "verifyAdminPassword",
@@ -47,6 +48,14 @@ assert.match(backend, /deriveAdminPasswordHash_/);
 assert.match(backend, /OA_ADMIN_PASSWORD_ITERATIONS/);
 assert.match(backend, /video\/mp4/);
 assert.match(backend, /DriveApp\.createFolder\(/);
+assert.match(backend, /OA_ADMIN_SPREADSHEET_ID/);
+assert.match(backend, /function setupAdminWorkspace\s*\(/);
+assert.match(backend, /Admin_Drafts/);
+assert.match(backend, /Admin_Orders/);
+assert.match(backend, /Admin_PublishLog/);
+assert.match(backend, /SpreadsheetApp\.openById\(/);
+assert.match(backend, /upsertAdminDraftIndex_/);
+assert.match(backend, /appendAdminPublishLog_/);
 assert.match(backend, /assets-staging-/);
 assert.match(backend, /assets-backup-/);
 assert.match(backend, /admin-notes\.txt/);
@@ -83,6 +92,8 @@ assert.match(html, /s\.dirty/);
 assert.match(html, /f\.music=f\.music&&/);
 assert.match(html, /f\.gallery=f\.gallery&&/);
 assert.match(readme, /satu Git commit/);
+assert.match(readme, /OA_ADMIN_SPREADSHEET_ID/);
+assert.match(readme, /tab produksi yang sudah ada tidak diubah/i);
 
 assert.match(readme, /Only myself/);
 assert.match(readme, /jangan.*password|Jangan.*password/i);
