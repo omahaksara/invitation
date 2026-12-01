@@ -59,6 +59,15 @@ function verifyAdminPassword(password) {
   return { ok: true, token: token, expiresIn: OA_ADMIN_CACHE_TTL };
 }
 
+function getAdminDefaults(token) {
+  requireAdmin_(token);
+  const props = PropertiesService.getScriptProperties();
+  return {
+    apiUrl: props.getProperty("OA_INVITATION_API_URL") || "",
+    timezone: props.getProperty("OA_DEFAULT_TIMEZONE") || "Asia/Makassar"
+  };
+}
+
 function logoutAdmin(token) {
   if (token) CacheService.getScriptCache().remove("OA_ADMIN_SESSION_" + String(token));
   return { ok: true };
