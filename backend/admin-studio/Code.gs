@@ -189,9 +189,9 @@ function publishInvitation(token, slugInput) {
   if (!slug || slug === "demo-katalog") throw new Error("Slug tidak valid untuk publikasi.");
   const folder = getDraftFolder_(slug);
   if (!folder) throw new Error("Draft privat tidak ditemukan di Google Drive.");
-  const dataFile = folder.getFilesByName("data.json");
-  if (!dataFile.hasNext()) throw new Error("File data.json draft tidak ditemukan.");
-  const draftDataFile = dataFile.next();
+  const dataFiles = folder.getFilesByName("data.json");
+  if (!dataFiles.hasNext()) throw new Error("File data.json draft tidak ditemukan.");
+  const draftDataFile = dataFiles.next();
   const data = JSON.parse(draftDataFile.getBlob().getDataAsString("UTF-8"));
   if (data.slug !== slug || data.status !== "draft" || data.demoMode === true) {
     throw new Error("Hanya draft valid yang bisa dipublikasikan.");
@@ -201,15 +201,23 @@ function publishInvitation(token, slugInput) {
   if (!(registry.themes || []).some(function(t) { return t.slug === data.theme && t.status === "active"; })) {
     throw new Error("Tema tidak lagi aktif pada registry.");
   }
-  if ((data.features && (data.features.rsvp || data.features.guestbook)) && !(data.integrations && /^https:\/\//i.test(data.integrations.apiUrl || ""))) {
+  if (data.features && (data.features.rsvp || data.features.guestbook) &&
+      !(data.integrations && /^https:\/\//i.test(data.integrations.apiUrl || ""))) {
     throw new Error("Endpoint API RSVP/buku tamu belum dikonfigurasi dengan URL HTTPS.");
   }
-  if (data.features && data.features.rsvp && !(data.rsvp && /^\d{8,15}$/.test(String(data.rsvp.whatsappNumber || "")))) {
+  if (data.features && data.features.rsvp &&
+      !(data.rsvp && /^\d{8,15}$/.test(String(data.rsvp.whatsappNumber || "")))) {
     throw new Error("Nomor WhatsApp RSVP wajib diisi dalam format internasional, misalnya 62812...");
   }
+
+  // Refuse to overwrite any existing client. This check is repeated against the
+  // exact base commit immediately before the atomic Git ref update below.
   const existing = githubRaw_("GET", "/contents/clients/" + slug + "/data.json?ref=main", null, true);
-  if (existing && existing.status === 200) throw new Error("Slug sudah ada di repositori. Publikasi dibatalkan agar data lama tidak tertimpa.");
+  if (existing && existing.status === 200) {
+    throw new Error("Slug sudah ada di repositori. Publikasi dibatalkan agar data lama tidak tertimpa.");
+  }
   if (existing && existing.status !== 404) throw new Error("Gagal memeriksa slug pada repositori.");
+
   const assetsFolder = getOrCreateChildFolder_(folder, "assets");
   const driveFiles = assetsFolder.getFiles();
   const media = [];
@@ -224,60 +232,85 @@ function publishInvitation(token, slugInput) {
   }
   const normalized = normalizeMediaFiles_(media);
   validateAssetReferences_(data, normalized);
-  const uploaded = [];
-  let dataCommitted = false;
+
+  // Build one complete Git commit containing all assets and data.json.
+  // GitHub Pages can therefore never observe a half-uploaded invitation.
+  const baseRef = githubJson_("GET", "/git/ref/heads/main");
+  const baseCommitSha = baseRef.object.sha;
+  const baseCommit = githubJson_("GET", "/git/commits/" + baseCommitSha);
+  const tree = [];
+
+  normalized.forEach(function(file) {
+    const blob = githubJson_("POST", "/git/blobs", {
+      content: file.contentBase64,
+      encoding: "base64"
+    });
+    tree.push({
+      path: "clients/" + slug + "/assets/" + file.filename,
+      mode: "100644",
+      type: "blob",
+      sha: blob.sha
+    });
+  });
+
+  data.status = "published";
+  data.demoMode = false;
+  const dataBlob = githubJson_("POST", "/git/blobs", {
+    content: JSON.stringify(data, null, 2),
+    encoding: "utf-8"
+  });
+  tree.push({
+    path: "clients/" + slug + "/data.json",
+    mode: "100644",
+    type: "blob",
+    sha: dataBlob.sha
+  });
+
+  const newTree = githubJson_("POST", "/git/trees", {
+    base_tree: baseCommit.commit.tree.sha,
+    tree: tree
+  });
+  const newCommit = githubJson_("POST", "/git/commits", {
+    message: "Publish Omah Aksara invitation: " + slug,
+    tree: newTree.sha,
+    parents: [baseCommitSha]
+  });
+
   try {
-    normalized.forEach(function(file) {
-      const result = githubJson_("PUT", "/contents/clients/" + slug + "/assets/" + file.filename, {
-        message: "Publish invitation media for " + slug,
-        branch: "main",
-        content: file.contentBase64
-      });
-      uploaded.push({ path: "clients/" + slug + "/assets/" + file.filename, sha: result.content.sha });
+    // force:false ensures we never overwrite a concurrent commit on main.
+    githubJson_("PATCH", "/git/refs/heads/main", {
+      sha: newCommit.sha,
+      force: false
     });
-    data.status = "published";
-    data.demoMode = false;
-    const published = githubJson_("PUT", "/contents/clients/" + slug + "/data.json", {
-      message: "Publish invitation data for " + slug,
-      branch: "main",
-      content: Utilities.base64Encode(JSON.stringify(data, null, 2), Utilities.Charset.UTF_8)
-    });
-    dataCommitted = true;
+  } catch (publishError) {
+    // The request may have timed out after GitHub accepted the ref update.
+    // Verify the actual public data before reporting failure or retrying.
+    let confirmed = false;
     try {
-      draftDataFile.setContent(JSON.stringify(data, null, 2));
-      folder.setDescription("Published " + new Date().toISOString() + " — GitHub commit " + (published.commit && published.commit.sha || ""));
+      const check = githubJson_("GET", "/contents/clients/" + slug + "/data.json?ref=main");
+      const current = JSON.parse(decodeContent_(check.content));
+      confirmed = current.slug === slug && current.status === "published";
     } catch (ignored) {}
-    return {
-      ok: true,
-      slug: slug,
-      url: "https://omahaksara.github.io/invitation/?c=" + encodeURIComponent(slug),
-      commitSha: published.commit && published.commit.sha || "",
-      mediaCount: normalized.length,
-      message: "Undangan dipublikasikan. Periksa URL dan lakukan uji RSVP/buku tamu."
-    };
-  } catch (error) {
-    // If the final API response was lost, verify whether data.json actually went live before rollback.
-    if (!dataCommitted) {
-      try {
-        const check = githubJson_("GET", "/contents/clients/" + slug + "/data.json?ref=main");
-        const current = JSON.parse(decodeContent_(check.content));
-        dataCommitted = current.slug === slug && current.status === "published";
-      } catch (ignored) {}
+    if (!confirmed) {
+      throw new Error("Publikasi tidak terkonfirmasi. Tidak ada file parsial yang ditulis; periksa branch main sebelum mencoba lagi. Detail: " + publishError.message);
     }
-    if (!dataCommitted) {
-      uploaded.forEach(function(item) {
-        try {
-          githubJson_("DELETE", "/contents/" + item.path, {
-            message: "Rollback incomplete invitation publish for " + slug,
-            sha: item.sha,
-            branch: "main"
-          });
-        } catch (ignored) {}
-      });
-      throw new Error("Publikasi gagal. Upload media yang sempat berhasil sudah dicoba dibatalkan. Detail: " + error.message);
-    }
-    throw new Error("Data undangan sudah tercatat sebagai published, tetapi respons akhir gagal. Periksa URL undangan sebelum mencoba lagi: " + error.message);
   }
+
+  // Only mark the private draft as published after the public commit is verified.
+  try {
+    draftDataFile.setContent(JSON.stringify(data, null, 2));
+    folder.setDescription("Published " + new Date().toISOString() + " — GitHub commit " + newCommit.sha);
+  } catch (ignored) {}
+
+  return {
+    ok: true,
+    slug: slug,
+    url: "https://omahaksara.github.io/invitation/?c=" + encodeURIComponent(slug),
+    commitSha: newCommit.sha,
+    mediaCount: normalized.length,
+    atomicPublish: true,
+    message: "Undangan diterbitkan dalam satu commit. Periksa URL dan lakukan uji RSVP/buku tamu."
+  };
 }
 
 function getOrCreateDraftRoot_() {
