@@ -110,13 +110,13 @@ assert.throws(
 );
 
 const created = vm.runInContext(
-  'saveAdminOrder("valid-session", {customerName:"=IMPORTXML(\\"https://bad.example\\")", couple:"Ani & Budi", customerContact:"+628123", packageName:"Premium", theme:"karsa", eventDate:"2027-01-01", status:"new", slug:"ani-budi", notes:"catatan"})',
+  'saveAdminOrder("valid-session", {customerName:"=SUM(1,2)", couple:"Ani & Budi", customerContact:"+628123", packageName:"Premium", theme:"karsa", eventDate:"2027-01-01", status:"new", slug:"ani-budi", notes:"catatan"})',
   context
 );
 assert.equal(created.ok, true);
 const orders = vm.runInContext('listAdminOrders("valid-session")', context);
 assert.equal(orders.length, 1);
-assert.equal(orders[0].customerName, "'=IMPORTXML(\\"https://bad.example\\")",
+assert.equal(orders[0].customerName, "'=SUM(1,2)",
   "Spreadsheet formula injection must be neutralized");
 assert.equal(orders[0].couple, "Ani & Budi");
 assert.equal(orders[0].status, "new");
