@@ -109,4 +109,11 @@ assert.match(readme, /tab produksi yang sudah ada tidak diubah/i);
 assert.match(readme, /Only myself/);
 assert.match(readme, /jangan.*password|Jangan.*password/i);
 
+assert.match(html, /id="ordersPanel"/, "Admin Studio must expose the order CRM panel");
+assert.match(html, /function showOrders\s*\(/, "Order CRM must be reachable from navigation");
+assert.match(html, /\.listAdminOrders\(/, "Order CRM must load persisted orders");
+assert.match(html, /\.saveAdminOrder\(/, "Order CRM must create orders");
+assert.match(html, /\.updateAdminOrderStatus\(/, "Order CRM must update order status");
+assert.match(html, /data-orders="1"/, "Order CRM navigation entry is required");
+
 console.log("Admin Studio checks passed: Apps Script syntax, UI syntax, unique IDs, manifest security, private draft flow, and publish flow.");
