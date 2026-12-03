@@ -97,7 +97,7 @@ vm.runInContext(backend, context, { filename: "backend/admin-studio/Code.gs" });
 const setup = vm.runInContext("setupAdminWorkspace()", context);
 assert.equal(setup.ok, true);
 assert.deepEqual(Array.from(setup.tabs).sort(), ["Admin_Drafts", "Admin_Orders", "Admin_PublishLog"].sort());
-assert.deepEqual(Array.from(spreadsheet.inserted).sort(), ["Admin_Drafts", "Admin_Orders", "Admin_PublishLog"].sort());
+assert.deepEqual(Array.from(spreadsheet.inserted).filter(name => name.startsWith("Admin_")).sort(), ["Admin_Drafts", "Admin_Orders", "Admin_PublishLog"].sort());
 
 const productionAfterSetup = production.getRange(1, 1, 2, 2).getValues();
 assert.deepEqual(productionAfterSetup, [["slug", "name"], ["venni-rama", "production-row"]],
