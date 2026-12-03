@@ -52,7 +52,7 @@ Alternatif tanpa terminal: buat proyek baru di Apps Script, lalu salin isi tiga 
 
 ## Batasan saat ini
 
-- Integrasi Sheet saat ini menyiapkan tab CRM pesanan dan mencatat indeks draft serta log publikasi. Form CRUD pesanan dan dashboard berbasis pesanan masih tahap berikutnya; jangan menganggap tab `Admin_Orders` sudah memiliki alur UI.
+- Integrasi Sheet saat ini menyiapkan tab CRM pesanan dan mencatat indeks draft serta log publikasi. Panel **Pesanan** kini menyediakan form pembuatan pesanan, daftar pesanan, dan pembaruan status yang terhubung ke API `Admin_Orders`. Pengujian UI ini masih perlu dilakukan pada deployment Apps Script nyata sebelum dipakai untuk operasional.
 
 - Pratinjau personal memakai HTML tema dan engine resmi, tetapi data draft serta media dipetakan secara lokal ke Blob URL di iframe. Mode preview mengaktifkan `demoMode` dan `view=portfolio` agar RSVP/buku tamu tidak mengirim data ke backend. Tetap wajib diuji pada runtime Apps Script dan beberapa tema sebelum rilis. Foto love story juga dapat diunggah sekaligus, dipasangkan berdasarkan urutan baris cerita, ditampilkan di pratinjau personal, dan dipulihkan saat draft dimuat kembali.
 - Musik katalog hanya menawarkan track dengan `customerUse: true` dan `licenseStatus: user-confirmed`.
