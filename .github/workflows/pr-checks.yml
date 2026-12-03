@@ -30,6 +30,8 @@ jobs:
         run: npm run test:static
       - name: Test backend with isolated mocks
         run: npm run test:backend
+      - name: Test Admin Studio integration with isolated Google Apps Script mocks
+        run: npm run test:admin-studio
 
   browser-visual:
     name: Browser visual and interaction smoke (all active themes)
