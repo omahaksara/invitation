@@ -26,7 +26,7 @@ function doGet() {
 /**
  * Run once manually after setting OA_ADMIN_PASSWORD_SETUP_ONCE
  * in this project's Script Properties. The temporary plaintext property
- * is deleted immediately; only a salted SHA-256 hash remains.
+ * is deleted immediately; only a salted PBKDF2-HMAC-SHA256 hash remains.
  */
 function setupAdminPasswordHash() {
   const p = PropertiesService.getScriptProperties();
