@@ -12,6 +12,7 @@ const backend = read("backend/admin-studio/Code.gs");
 const html = read("backend/admin-studio/Index.html");
 const manifest = JSON.parse(read("backend/admin-studio/appsscript.json"));
 const readme = read("backend/admin-studio/README.md");
+const deployScript = read("scripts/deploy-admin-studio.sh");
 
 new vm.Script(backend, { filename: "backend/admin-studio/Code.gs" });
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
@@ -107,6 +108,9 @@ assert.match(readme, /OA_ADMIN_SPREADSHEET_ID/);
 assert.match(readme, /tab produksi yang sudah ada tidak diubah/i);
 
 assert.match(readme, /Only myself/);
+assert.match(readme, /bukan halaman anonim/i);
+assert.match(deployScript, /ADMIN STUDIO BARU/);
+assert.doesNotMatch(deployScript, /clasp push --force/, "CLI must not force-overwrite an Apps Script project");
 assert.match(readme, /jangan.*password|Jangan.*password/i);
 
 assert.match(html, /id="ordersPanel"/, "Admin Studio must expose the order CRM panel");
