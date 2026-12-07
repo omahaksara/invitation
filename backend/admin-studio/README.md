@@ -22,6 +22,8 @@ Folder ini adalah paket sumber untuk **proyek Google Apps Script Admin Studio ya
 9. Deploy → New deployment → Web app. Jalankan sebagai akun pemilik/deployer dan batasi akses ke **Only myself**. Manifest juga menetapkan `USER_DEPLOYING` dan `MYSELF`.
 10. Buka URL deployment. Login memakai password yang disimpan dalam Script Properties.
 
+**Penting tentang login:** akses `MYSELF` berarti browser harus masuk ke akun Google pemilik/deployer, lalu memasukkan password Admin Studio. Jadi ini bukan halaman anonim yang hanya mengandalkan password. Pembatasan akun Google dipertahankan karena aplikasi memiliki izin Drive/Sheet dan dapat menerbitkan undangan ke repositori publik.
+
 Folder draft dan aset biner Google Drive tetap privat pada akun pemilik. Google Sheet lama menjadi indeks administrasi: `Admin_Drafts` mencatat status/tema/pasangan/folder Drive, `Admin_Orders` disiapkan untuk CRM pesanan, dan `Admin_PublishLog` mencatat hasil publikasi. JSON lengkap serta media tetap di Drive agar tidak terkena batas ukuran sel dan agar file biner tidak dimasukkan ke spreadsheet. ID folder disimpan otomatis di Script Properties `OA_ADMIN_DRAFTS_FOLDER_ID`.
 
 ## Deploy dengan bantuan CLI (opsional)
