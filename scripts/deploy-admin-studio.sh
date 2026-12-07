@@ -29,8 +29,16 @@ if ! clasp login --status >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Mengunggah Admin Studio ke proyek Apps Script yang dipilih..."
-(cd "$TMP" && clasp push --force)
+echo "PERINGATAN: Script ID harus milik proyek Apps Script BARU khusus Admin Studio."
+echo "JANGAN gunakan Script ID backend RSVP/buku tamu produksi."
+read -r -p "Ketik ADMIN STUDIO BARU untuk melanjutkan: " confirmation
+if [[ "$confirmation" != "ADMIN STUDIO BARU" ]]; then
+  echo "Dibatalkan. Tidak ada file yang diunggah." >&2
+  exit 1
+fi
+
+echo "Mengunggah Admin Studio tanpa force overwrite..."
+(cd "$TMP" && clasp push)
 
 if [[ -n "$DEPLOYMENT_ID" ]]; then
   echo "Memperbarui deployment yang dipilih..."
