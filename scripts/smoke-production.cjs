@@ -126,6 +126,7 @@ async function main() {
     ));
     assert.equal(demoConfig.slug, 'demo-katalog', 'Smoke test must use the isolated demo slug.');
     assert.equal(demoConfig.demoMode, true, 'Demo fixture must explicitly enable demo mode.');
+    assert.equal(demoConfig.status, 'published', 'Isolated demo fixture must be published for the public smoke path.');
     assert.equal(demoConfig.rsvp && demoConfig.rsvp.demoOnly, true,
       'Demo RSVP must be marked demo-only.');
     assert.equal(demoConfig.guestbook && demoConfig.guestbook.demoOnly, true,
