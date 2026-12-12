@@ -1456,6 +1456,20 @@
         if (open.dataset.oaOpening === "true") return;
         open.dataset.oaOpening = "true";
         open.setAttribute("aria-busy", "true");
+
+        // Start audio synchronously inside the cover button's trusted user gesture.
+        // Mobile browsers block audible autoplay before interaction, but this
+        // call is permitted because the guest is actively opening the invitation.
+        let musicStartPromise = null;
+        if (audio && hasMusic) {
+          audio.muted = false;
+          audio.preload = "auto";
+          try { musicStartPromise = audio.play(); }
+          catch (musicError) {
+            console.warn("Musik belum dapat diputar; tamu dapat mencoba tombol musik.", musicError);
+          }
+        }
+
         const reducedMotionPreference = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         // Themes may opt into a named opening animation without changing the shared
         // cover lifecycle or its legacy fallback behavior.
@@ -1508,20 +1522,21 @@
         document.documentElement.classList.add("oa-invitation-opened");
         document.dispatchEvent(new Event("oa:invitation-opened"));
         if (musicToggle && hasMusic) { musicToggle.hidden = false; musicToggle.style.display = "flex"; }
-        if (audio && hasMusic && preserveLegacyMusic) {
-          // Keep the established cover-to-music behavior on protected legacy themes.
+        if (audio && hasMusic && musicStartPromise) {
           try {
-            await audio.play();
+            await musicStartPromise;
             musicToggle?.classList.add("playing");
             musicToggle?.setAttribute("aria-pressed", "true");
             musicToggle?.setAttribute("aria-label", "Jeda musik");
-          } catch {
+          } catch (musicError) {
+            // Keep the control available: some browsers or media hosts may still
+            // reject playback, in which case a second explicit tap can retry.
+            musicToggle?.classList.remove("playing");
             musicToggle?.setAttribute("aria-pressed", "false");
+            musicToggle?.setAttribute("aria-label", "Putar musik");
+            console.warn("Browser menolak pemutaran musik otomatis.", musicError);
           }
         } else if (audio && hasMusic) {
-          // Other themes wait for an explicit music-button click after the cover opens.
-          audio.pause();
-          audio.muted = true;
           musicToggle?.classList.remove("playing");
           musicToggle?.setAttribute("aria-pressed", "false");
           musicToggle?.setAttribute("aria-label", "Putar musik");
@@ -1563,13 +1578,13 @@
       return;
     }
 
-    if (!preserveLegacyMusic) {
-      audio.autoplay = false;
-      audio.removeAttribute("autoplay");
-      audio.preload = "none";
-      audio.muted = true;
-      audio.pause();
-    }
+    // No sound before consent/interaction. The cover's Buka Undangan click
+    // starts playback for every active theme while the browser grants user activation.
+    audio.autoplay = false;
+    audio.removeAttribute("autoplay");
+    audio.preload = "auto";
+    audio.muted = false;
+    audio.pause();
     audio.src = assetUrl(typeof actualMusic === "string" ? actualMusic : actualMusic.src, clientBase);
     if (button.tagName !== "BUTTON") {
       button.setAttribute("role", "button");

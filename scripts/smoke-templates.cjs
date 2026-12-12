@@ -842,15 +842,18 @@ for (const slug of activeThemeSlugs) {
           } : null;
         });
         assert.ok(initialAudio, theme.slug + ": elemen audio demo tidak ditemukan");
-        assert.equal(initialAudio.playCalls, legacyMusicTheme ? 1 : 0,
-          theme.slug + ": musik tidak mengikuti kebijakan autoplay tema");
-        if (!legacyMusicTheme) {
-          assert.equal(initialAudio.paused, true, theme.slug + ": musik harus tetap berhenti setelah cover dibuka");
-          assert.equal(initialAudio.muted, true, theme.slug + ": musik harus muted sampai tombol musik ditekan");
-          assert.equal(initialAudio.autoplay, false, theme.slug + ": atribut autoplay harus dinonaktifkan");
-          assert.equal(initialAudio.hasAutoplay, false, theme.slug + ": atribut autoplay HTML harus dihapus");
-          assert.equal(initialAudio.preload, "none", theme.slug + ": audio non-legacy tidak boleh pre-load otomatis");
-        }
+        assert.equal(initialAudio.playCalls, 1,
+          theme.slug + ": tombol Buka Undangan harus memulai musik melalui user gesture");
+        assert.equal(initialAudio.paused, false,
+          theme.slug + ": musik harus mulai diputar setelah cover dibuka");
+        assert.equal(initialAudio.muted, false,
+          theme.slug + ": musik tidak boleh tetap muted setelah gesture pembuka");
+        assert.equal(initialAudio.autoplay, false,
+          theme.slug + ": atribut autoplay harus tetap dinonaktifkan sebelum interaksi");
+        assert.equal(initialAudio.hasAutoplay, false,
+          theme.slug + ": atribut autoplay HTML harus dihapus");
+        assert.equal(initialAudio.preload, "auto",
+          theme.slug + ": audio harus siap dimuat saat undangan dibuka");
         if (theme.slug === "luma") {
           const lumaDock = await page.locator("#oa-floating-controls").evaluate(element => {
             const rect = element.getBoundingClientRect();
@@ -1262,30 +1265,32 @@ for (const slug of activeThemeSlugs) {
           audio.__playCalls = 0;
           audio.__pauseCalls = 0;
         });
-        if (legacyMusicTheme) {
-          // Protected legacy themes retain their existing cover-started music behavior.
-          await musicControl.click();
-          await page.waitForFunction(() => document.querySelector('#oa-floating-controls [data-oa-action="music"]')?.getAttribute("aria-pressed") === "false", undefined, { timeout: 5000 });
-          assert.equal(await page.evaluate(() => document.getElementById("bg-music").__pauseCalls), 1,
-            theme.slug + ": shared music control tidak menjeda legacy playback.");
-          await musicControl.click();
-          await page.waitForFunction(() => document.querySelector('#oa-floating-controls [data-oa-action="music"]')?.getAttribute("aria-pressed") === "true", undefined, { timeout: 5000 });
-          assert.equal(await page.evaluate(() => document.getElementById("bg-music").__playCalls), 1,
-            theme.slug + ": shared music control tidak melanjutkan legacy playback.");
-        } else {
-          await musicControl.click();
-          await page.waitForFunction(() => document.querySelector('#oa-floating-controls [data-oa-action="music"]')?.getAttribute("aria-pressed") === "true", undefined, { timeout: 5000 });
-          assert.equal(await page.evaluate(() => document.getElementById("bg-music").__playCalls), 1,
-            theme.slug + ": tombol musik tidak memanggil play().");
-          assert.equal(await page.evaluate(() => document.getElementById("bg-music").muted), false,
-            theme.slug + ": klik musik harus membuka mute.");
-          await musicControl.click();
-          await page.waitForFunction(() => document.querySelector('#oa-floating-controls [data-oa-action="music"]')?.getAttribute("aria-pressed") === "false", undefined, { timeout: 5000 });
-          assert.equal(await page.evaluate(() => document.getElementById("bg-music").__pauseCalls), 1,
-            theme.slug + ": tombol musik tidak memanggil pause().");
+        // Every active theme now starts music from the trusted cover-opening gesture.
+        // Verify that the shared control can pause and resume that initial playback.
+        await page.waitForFunction(() =>
+          document.querySelector('#oa-floating-controls [data-oa-action="music"]')?.getAttribute("aria-pressed") === "true",
+          undefined, { timeout: 5000 }
+        );
+        await musicControl.click();
+        await page.waitForFunction(() =>
+          document.querySelector('#oa-floating-controls [data-oa-action="music"]')?.getAttribute("aria-pressed") === "false",
+          undefined, { timeout: 5000 }
+        );
+        assert.equal(await page.evaluate(() => document.getElementById("bg-music").__pauseCalls), 1,
+          theme.slug + ": kontrol musik bersama tidak menjeda pemutaran awal.");
+        if (!["army", "aksav"].includes(theme.slug)) {
           assert.equal(await page.evaluate(() => document.getElementById("bg-music").muted), true,
-            theme.slug + ": jeda musik harus mengembalikan mute.");
+            theme.slug + ": jeda musik harus mengaktifkan mute.");
         }
+        await musicControl.click();
+        await page.waitForFunction(() =>
+          document.querySelector('#oa-floating-controls [data-oa-action="music"]')?.getAttribute("aria-pressed") === "true",
+          undefined, { timeout: 5000 }
+        );
+        assert.equal(await page.evaluate(() => document.getElementById("bg-music").__playCalls), 1,
+          theme.slug + ": kontrol musik bersama tidak melanjutkan pemutaran.");
+        assert.equal(await page.evaluate(() => document.getElementById("bg-music").muted), false,
+          theme.slug + ": melanjutkan musik harus membuka mute.");
         assert.equal(pageErrors.length, 0, theme.slug + ": JavaScript error: " + pageErrors.join("; "));
         console.log("PASS " + theme.slug);
       } catch (error) {
