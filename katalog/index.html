@@ -147,7 +147,7 @@ footer{padding:28px 22px;text-align:center;color:#8c877b;font-size:10px;letter-s
   const grid=document.getElementById('themes'),count=document.getElementById('count'),search=document.getElementById('search'),filters=document.getElementById('filters');
   const featured=['botanical-garden','army','atelier-editorial','aurelia-noir','gebyok-candra'];
   const categoryNames={classic:'Klasik',floral:'Floral',modern:'Modern',dark:'Dark & luxe',cultural:'Tradisional',minimal:'Minimalis'};
-  const categoryLabel=key=>categoryNames[key]||String(key||'Pilihan').replace(/[-_]/g,' ').replace(/\\b\\w/g,c=>c.toUpperCase());
+  const categoryLabel=key=>categoryNames[key]||String(key||'Pilihan').replace(/[-_]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
   const categoryOf=theme=>theme.category||'modern';
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let themes=[],active='all',previewObserver=null;
