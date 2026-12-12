@@ -118,29 +118,22 @@ async function main() {
     assert.equal(shortDemoErrors.length, 0, 'Demo short URL JavaScript errors: ' + shortDemoErrors.join('; '));
     console.log('PASS personalized demo short URL: slug, guest name, selected theme, forms, and music.');
 
-    // Browser-origin POST probe for Apps Script CORS and deployment access.
-    // The empty payload is rejected before slug lookup or any spreadsheet write.
-    const venniData = JSON.parse(await fetchText('https://raw.githubusercontent.com/omahaksara/invitation/main/clients/venni-rama/data.json'));
-    const apiUrl = venniData.integrations && venniData.integrations.apiUrl;
-    assert.ok(typeof apiUrl === 'string' && apiUrl.startsWith('https://'), 'Veni-Rama must have an HTTPS Apps Script endpoint.');
-    const postProbe = await catalogue.evaluate(async endpoint => {
-      try {
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: '{}',
-          redirect: 'follow'
-        });
-        const body = await response.text();
-        let json;
-        try { json = JSON.parse(body); } catch { return { ok: false, stage: 'json', status: response.status, body: body.slice(0, 180) }; }
-        return { ok: response.ok && json.ok === false && json.message === 'Slug atau nama tidak valid.', status: response.status, body: json };
-      } catch (error) {
-        return { ok: false, stage: 'fetch', error: String(error) };
-      }
-    }, apiUrl);
-    assert.equal(postProbe.ok, true, 'Browser-origin Apps Script POST probe failed: ' + JSON.stringify(postProbe));
-    console.log('PASS browser-origin Apps Script POST: CORS, redirect, deployment access, and JSON response. No sheet writes.');
+    // Safety boundary: validate the isolated demo configuration without contacting
+    // any customer Apps Script endpoint. Production integrations are deliberately
+    // excluded from this smoke test to guarantee zero client-side effects.
+    const demoConfig = JSON.parse(await fetchText(
+      'https://raw.githubusercontent.com/omahaksara/invitation/main/clients/demo-katalog/data.json'
+    ));
+    assert.equal(demoConfig.slug, 'demo-katalog', 'Smoke test must use the isolated demo slug.');
+    assert.equal(demoConfig.demoMode, true, 'Demo fixture must explicitly enable demo mode.');
+    assert.equal(demoConfig.status, 'published', 'Isolated demo fixture must be published for the public smoke path.');
+    assert.equal(demoConfig.rsvp && demoConfig.rsvp.demoOnly, true,
+      'Demo RSVP must be marked demo-only.');
+    assert.equal(demoConfig.guestbook && demoConfig.guestbook.demoOnly, true,
+      'Demo guestbook must be marked demo-only.');
+    assert.deepEqual(demoConfig.integrations || {}, {},
+      'Demo fixture must not contain production integrations.');
+    console.log('PASS isolated demo safety contract: no production Apps Script endpoint is contacted.');
 
     assert.equal(catalogueErrors.length, 0, 'Catalogue JavaScript errors: ' + catalogueErrors.join('; '));
     console.log('PASS public catalogue: ' + expectedThemes.length + ' live theme previews and personalized demo links.');
