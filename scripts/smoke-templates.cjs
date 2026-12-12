@@ -842,15 +842,18 @@ for (const slug of activeThemeSlugs) {
           } : null;
         });
         assert.ok(initialAudio, theme.slug + ": elemen audio demo tidak ditemukan");
-        assert.equal(initialAudio.playCalls, legacyMusicTheme ? 1 : 0,
-          theme.slug + ": musik tidak mengikuti kebijakan autoplay tema");
-        if (!legacyMusicTheme) {
-          assert.equal(initialAudio.paused, true, theme.slug + ": musik harus tetap berhenti setelah cover dibuka");
-          assert.equal(initialAudio.muted, true, theme.slug + ": musik harus muted sampai tombol musik ditekan");
-          assert.equal(initialAudio.autoplay, false, theme.slug + ": atribut autoplay harus dinonaktifkan");
-          assert.equal(initialAudio.hasAutoplay, false, theme.slug + ": atribut autoplay HTML harus dihapus");
-          assert.equal(initialAudio.preload, "none", theme.slug + ": audio non-legacy tidak boleh pre-load otomatis");
-        }
+        assert.equal(initialAudio.playCalls, 1,
+          theme.slug + ": tombol Buka Undangan harus memulai musik melalui user gesture");
+        assert.equal(initialAudio.paused, false,
+          theme.slug + ": musik harus mulai diputar setelah cover dibuka");
+        assert.equal(initialAudio.muted, false,
+          theme.slug + ": musik tidak boleh tetap muted setelah gesture pembuka");
+        assert.equal(initialAudio.autoplay, false,
+          theme.slug + ": atribut autoplay harus tetap dinonaktifkan sebelum interaksi");
+        assert.equal(initialAudio.hasAutoplay, false,
+          theme.slug + ": atribut autoplay HTML harus dihapus");
+        assert.equal(initialAudio.preload, "auto",
+          theme.slug + ": audio harus siap dimuat saat undangan dibuka");
         if (theme.slug === "luma") {
           const lumaDock = await page.locator("#oa-floating-controls").evaluate(element => {
             const rect = element.getBoundingClientRect();
