@@ -173,6 +173,33 @@ console.log("Theme program contract passed for " + programs.length + " themes an
 // Army / Aksav are protected legacy client themes: keep their templates out of
 // theme-owned motion programs and exclude them from the generic depth fallback.
 const protectedLegacyThemes = ["army", "aksav"];
+
+const registry = JSON.parse(read("templates/registry.json"));
+const activeThemeSlugs = (registry.themes || [])
+  .filter(theme => theme && theme.status === "active")
+  .map(theme => theme.slug)
+  .sort();
+assert.equal(new Set(activeThemeSlugs).size, activeThemeSlugs.length,
+  "Registry tema aktif tidak boleh memiliki slug duplikat.");
+const templateDirectories = fs.readdirSync(path.join(root, "templates"), { withFileTypes: true })
+  .filter(entry => entry.isDirectory())
+  .map(entry => entry.name)
+  .sort();
+assert.deepEqual(templateDirectories, activeThemeSlugs,
+  "Folder template harus sama persis dengan tema aktif di registry.");
+activeThemeSlugs.forEach(slug => {
+  assert.ok(fs.existsSync(path.join(root, "templates", slug, "index.html")),
+    slug + ": file index.html tema aktif tidak ditemukan.");
+});
+assert.deepEqual(
+  programs.slice().sort(),
+  activeThemeSlugs.filter(slug => !protectedLegacyThemes.includes(slug)).sort(),
+  "Setiap tema aktif harus memiliki program tema, kecuali tema legacy yang dilindungi."
+);
+assert.deepEqual(protectedLegacyThemes.slice().sort(), ["aksav", "army"],
+  "Pengecualian program hanya boleh untuk tema legacy army dan aksav."
+);
+
 for (const slug of protectedLegacyThemes) {
   const template = read("templates/" + slug + "/index.html");
   assert.ok(!template.includes('OAThemePrograms.register("' + slug + '"'),
