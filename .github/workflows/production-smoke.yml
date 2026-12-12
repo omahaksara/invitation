@@ -26,5 +26,5 @@ jobs:
         run: npm install --no-save --package-lock=false playwright
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Check live catalogue, demo short URL, mobile overflow, and Apps Script rejection path
+      - name: Check live catalogue, isolated demo short URL, mobile overflow, and demo safety contract
         run: node scripts/smoke-production.cjs
