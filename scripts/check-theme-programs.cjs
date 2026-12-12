@@ -175,6 +175,14 @@ console.log("Theme program contract passed for " + programs.length + " themes an
 const protectedLegacyThemes = ["army", "aksav"];
 
 const registry = JSON.parse(read("templates/registry.json"));
+assert.equal(registry.schemaVersion, 2, "Registry harus menggunakan schemaVersion 2.");
+(registry.themes || []).forEach(theme => {
+  assert.ok(["floral", "classic", "modern", "dark"].includes(theme.category),
+    theme.slug + ": kategori tema tidak valid.");
+  assert.ok(typeof theme.description === "string" && theme.description.trim().length > 0,
+    theme.slug + ": deskripsi tema wajib tersedia.");
+});
+
 const activeThemeSlugs = (registry.themes || [])
   .filter(theme => theme && theme.status === "active")
   .map(theme => theme.slug)
