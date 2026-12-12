@@ -145,24 +145,19 @@ footer{padding:28px 22px;text-align:center;color:#8c877b;font-size:10px;letter-s
 (function(){
   const owner='omahaksara',repo='invitation',root='../';
   const grid=document.getElementById('themes'),count=document.getElementById('count'),search=document.getElementById('search'),filters=document.getElementById('filters');
-  const featured=['royal-vintage','botanical-garden','aksara-nocturne','nexus','luma'];
-  const moods={
-    'royal-vintage':'classic','karsa':'classic','elegance':'classic','calestial':'classic','earty':'minimal','kencana-jawa':'cultural','aksav':'modern',
-    'romantic-floral':'floral','botanical-garden':'floral','lumiere-bloom':'floral','velvet-romance':'floral','serena-ivory':'floral','jendela-senja':'floral',
-    'aksara-nocturne':'dark','nexus':'dark','luma':'dark','aurelia-noir':'dark','nox':'dark','sirein':'dark','army':'dark',
-    'atelier-editorial':'modern','lumina':'modern','aksara-signature':'modern','aksara-velora':'modern','lume':'modern','kinze':'modern','groom':'modern','sagara':'modern',
-    'taupe':'minimal'
-  };
-  const moodNames={classic:'Klasik elegan',floral:'Floral & romantis',modern:'Modern ekspresif',dark:'Dark & luxe',cultural:'Tradisi Nusantara',minimal:'Minimalis tenang'};
+  const featured=['botanical-garden','army','atelier-editorial','aurelia-noir','gebyok-candra'];
+  const categoryNames={classic:'Klasik',floral:'Floral',modern:'Modern',dark:'Dark & luxe',cultural:'Tradisional',minimal:'Minimalis'};
+  const categoryLabel=key=>categoryNames[key]||String(key||'Pilihan').replace(/[-_]/g,' ').replace(/\\b\\w/g,c=>c.toUpperCase());
+  const categoryOf=theme=>theme.category||'modern';
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let themes=[],active='all',previewObserver=null;
   function card(theme,index){
-    const slug=theme.slug,name=theme.name||slug.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' '),demo=root+'?c=demo-katalog&theme='+encodeURIComponent(slug),mood=moods[slug]||'modern',isFeatured=featured.includes(slug);
-    return '<article class="card'+(isFeatured?' featured':'')+'" data-name="'+esc((name+' '+slug+' '+moodNames[mood]).toLowerCase())+'" data-mood="'+mood+'"><div class="preview"><span class="preview-label">'+(isFeatured?'Editor’s pick':'Live cover preview')+'</span><iframe title="Preview cover '+esc(name)+'" loading="lazy" data-src="'+demo+'" tabindex="-1"></iframe></div><div class="card-info"><div class="card-top"><span class="mood">'+moodNames[mood]+'</span><span class="index">'+String(index+1).padStart(2,'0')+'</span></div><h3 class="name">'+esc(name)+'</h3><div class="slug">'+esc(slug)+'</div><div class="card-bottom"><small>Preview undangan lengkap</small><a class="visit" href="'+demo+'" target="_blank" rel="noopener">JELAJAHI <span>↗</span></a></div></div></article>';
+    const slug=theme.slug,name=theme.name||slug.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' '),demo=root+'?c=demo-katalog&theme='+encodeURIComponent(slug),mood=categoryOf(theme),isFeatured=featured.includes(slug);
+    return '<article class="card'+(isFeatured?' featured':'')+'" data-name="'+esc((name+' '+slug+' '+categoryLabel(mood)).toLowerCase())+'" data-mood="'+mood+'"><div class="preview"><span class="preview-label">'+(isFeatured?'Pilihan Omah Aksara':'Live cover preview')+'</span><iframe title="Preview cover '+esc(name)+'" loading="lazy" data-src="'+demo+'" tabindex="-1"></iframe></div><div class="card-info"><div class="card-top"><span class="mood">'+moodNames[mood]+'</span><span class="index">'+String(index+1).padStart(2,'0')+'</span></div><h3 class="name">'+esc(name)+'</h3><div class="slug">'+esc(slug)+'</div><div class="card-bottom"><small>Preview undangan lengkap</small><a class="visit" href="'+demo+'" target="_blank" rel="noopener">JELAJAHI <span>↗</span></a></div></div></article>';
   }
   function render(){
     const q=search.value.trim().toLowerCase();
-    const visible=themes.filter(t=>(active==='all'||(moods[t.slug]||'modern')===active)&&(!q||(t.name+' '+t.slug+' '+(moodNames[moods[t.slug]||'modern']||'')).toLowerCase().includes(q)));
+    const visible=themes.filter(t=>(active==='all'||categoryOf(t)===active)&&(!q||(t.name+' '+t.slug+' '+categoryLabel(categoryOf(t))).toLowerCase().includes(q)));
     if(previewObserver){previewObserver.disconnect();previewObserver=null;}
     grid.innerHTML=visible.length?visible.map((t,i)=>card(t,i)).join(''):'<div class="empty">Belum ada tema yang cocok dengan pencarian ini.<br>Coba kata kunci atau kategori lain, ya.</div>';
     const previews=grid.querySelectorAll('iframe[data-src]');
@@ -194,6 +189,8 @@ footer{padding:28px 22px;text-align:center;color:#8c877b;font-size:10px;letter-s
       });
       if(!themes.length)throw new Error('Belum ada tema aktif yang bisa ditampilkan.');
       const proofCount=document.getElementById('proofCount');if(proofCount)proofCount.textContent=themes.length+' tema aktif';
+      const available=[...new Set(themes.map(categoryOf))].sort((a,b)=>categoryLabel(a).localeCompare(categoryLabel(b),'id'));
+      filters.innerHTML='<button class="filter" data-filter="all" aria-pressed="true">Semua</button>'+available.map(key=>'<button class="filter" data-filter="'+esc(key)+'" aria-pressed="false">'+esc(categoryLabel(key))+'</button>').join('');
       render();
     }catch(err){
       grid.innerHTML='<div class="empty">Katalog belum berhasil memuat tema otomatis.<br>'+esc(err.message)+'<br><a href="https://github.com/omahaksara/invitation/tree/main/templates">Lihat koleksi tema</a></div>';
