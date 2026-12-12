@@ -1,161 +1,223 @@
 {
-  "schemaVersion": 1,
-  "description": "Daftar resmi tema Omah Aksara. Katalog, validator, dan pengujian menggunakan daftar ini.",
+  "schemaVersion": 2,
+  "description": "Sumber tunggal metadata tema Omah Aksara untuk katalog publik, Admin Studio, validator, dan mesin undangan.",
   "themes": [
     {
       "slug": "aksara-nocturne",
       "name": "Aksara Nocturne",
-      "status": "active"
+      "status": "active",
+      "category": "dark",
+      "description": "Nuansa malam yang dramatis dan intim"
     },
     {
       "slug": "aksara-signature",
       "name": "Aksara Signature",
-      "status": "active"
+      "status": "active",
+      "category": "classic",
+      "description": "Elegan, editorial, dan berkarakter"
     },
     {
       "slug": "aksara-velora",
       "name": "Aksara Velora",
-      "status": "active"
+      "status": "active",
+      "category": "modern",
+      "description": "Minimalis hangat dengan sentuhan editorial"
     },
     {
       "slug": "aksav",
       "name": "Aksav",
-      "status": "active"
+      "status": "active",
+      "category": "modern",
+      "description": "Cokelat hangat yang cerah, estetik, dan elegan dengan sentuhan editorial"
     },
     {
       "slug": "army",
       "name": "Army — Forest & Champagne",
-      "status": "active"
+      "status": "active",
+      "category": "classic",
+      "description": "Forest green dan champagne dengan karakter klasik"
     },
     {
       "slug": "atelier-editorial",
       "name": "Atelier Editorial",
-      "status": "active"
+      "status": "active",
+      "category": "modern",
+      "description": "Editorial modern dengan palet sage dan ivory"
     },
     {
       "slug": "aurelia-noir",
       "name": "Aurelia Noir",
-      "status": "active"
+      "status": "active",
+      "category": "dark",
+      "description": "Kemewahan gelap dengan aksen berkelas"
     },
     {
       "slug": "botanical-garden",
       "name": "Botanical Garden",
-      "status": "active"
+      "status": "active",
+      "category": "floral",
+      "description": "Romantis dengan sentuhan taman alami"
     },
     {
       "slug": "calestial",
       "name": "Calestial Royale",
-      "status": "active"
+      "status": "active",
+      "category": "dark",
+      "description": "Kemegahan langit malam, bintang, dan aksen emas"
     },
     {
       "slug": "earty",
       "name": "Earty",
-      "status": "active"
+      "status": "active",
+      "category": "dark",
+      "description": "Dark luxury bernuansa navy dengan aksen emas klasik"
     },
     {
       "slug": "elegance",
       "name": "Elegance",
-      "status": "active"
+      "status": "active",
+      "category": "modern",
+      "description": "Minimalis modern yang bersih dan anggun"
     },
     {
       "slug": "gebyok-candra",
       "name": "Gebyok Candra",
-      "status": "active"
+      "status": "active",
+      "category": "dark",
+      "description": "Gebyok Jawa bernuansa indigo malam dengan ornamen emas"
     },
     {
       "slug": "groom",
       "name": "Groom — Serenade Taupe",
-      "status": "active"
+      "status": "active",
+      "category": "classic",
+      "description": "Hangat, earthy, dan anggun dengan karakter editorial"
     },
     {
       "slug": "jendela-senja",
       "name": "Jendela Senja",
-      "status": "active"
+      "status": "active",
+      "category": "modern",
+      "description": "Nuansa senja hangat dengan tampilan personal"
     },
     {
       "slug": "karsa",
       "name": "Karsa",
-      "status": "active"
+      "status": "active",
+      "category": "classic",
+      "description": "Hangat, klasik, dan sarat makna"
     },
     {
       "slug": "kencana-jawa",
       "name": "Kencana Jawa",
-      "status": "active"
+      "status": "active",
+      "category": "classic",
+      "description": "Adat Jawa yang anggun dengan sentuhan klasik"
     },
     {
       "slug": "kinze",
       "name": "Kinze",
-      "status": "active"
+      "status": "active",
+      "category": "dark",
+      "description": "Editorial modern dengan palet navy dan emas"
     },
     {
       "slug": "luma",
       "name": "LUMA — Cinematic 3D Story",
-      "status": "active"
+      "status": "active",
+      "category": "modern",
+      "description": "Cinematic 3D story dengan komposisi editorial"
     },
     {
       "slug": "lume",
       "name": "Lume",
-      "status": "active"
+      "status": "active",
+      "category": "floral",
+      "description": "Romantis lembut dengan nuansa beige, taupe, dan tipografi script"
     },
     {
       "slug": "lumiere-bloom",
       "name": "Lumière Bloom",
-      "status": "active"
+      "status": "active",
+      "category": "floral",
+      "description": "Lembut, floral, dan bercahaya"
     },
     {
       "slug": "lumina",
       "name": "Lumina — Gen-Z Editorial",
-      "status": "active"
+      "status": "active",
+      "category": "modern",
+      "description": "Gen-Z editorial dengan bento layout dan nuansa polaroid"
     },
     {
       "slug": "nexus",
       "name": "Nexus — Cinematic Portal",
-      "status": "active"
+      "status": "active",
+      "category": "modern",
+      "description": "Portal sinematik dengan karakter modern"
     },
     {
       "slug": "nox",
       "name": "Nox",
-      "status": "active"
+      "status": "active",
+      "category": "dark",
+      "description": "Terracotta hangat dengan karakter editorial dan suasana senja"
     },
     {
       "slug": "romantic-floral",
       "name": "Romantic Floral",
-      "status": "active"
+      "status": "active",
+      "category": "floral",
+      "description": "Romansa bunga dengan nuansa lembut"
     },
     {
       "slug": "royal-vintage",
       "name": "Royal Vintage",
-      "status": "active"
+      "status": "active",
+      "category": "classic",
+      "description": "Klasik megah dengan rasa vintage"
     },
     {
       "slug": "sagara",
       "name": "Sagara",
-      "status": "active"
+      "status": "active",
+      "category": "modern",
+      "description": "Nuansa pesisir, biru laut, dan kaca yang lembut"
     },
     {
       "slug": "serena-ivory",
       "name": "Serena Ivory",
-      "status": "active"
+      "status": "active",
+      "category": "floral",
+      "description": "Ivory lembut dengan aksen mauve yang romantis"
     },
     {
       "slug": "sirein",
       "name": "Sirein",
-      "status": "active"
+      "status": "active",
+      "category": "classic",
+      "description": "Sederhana, tenang, dan personal"
     },
     {
       "slug": "sunda-watercolor",
       "name": "Sunda Watercolor",
-      "status": "active"
+      "status": "active",
+      "category": "floral",
+      "description": "Watercolor Pasundan dengan tekstur kertas dan floral lembut"
     },
     {
       "slug": "taupe",
       "name": "Taupe",
-      "status": "active"
+      "status": "active",
+      "category": "classic",
+      "description": "Minimalis premium dengan palet cream, taupe, dan bentuk arch"
     },
     {
       "slug": "velvet-romance",
       "name": "Velvet Romance",
-      "status": "active"
+      "status": "active",
+      "category": "floral",
+      "description": "Romantis mewah dengan suasana sinematik"
     }
   ]
 }
