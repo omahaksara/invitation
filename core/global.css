@@ -1518,3 +1518,47 @@ html[data-oa-theme="luma"] #oa-floating-controls button { color:#dce6f2!importan
     overscroll-behavior: contain;
   }
 }
+
+
+/* Shared mobile fit baseline for all invitation themes. Keep each theme's
+   own composition while preventing media, forms and long labels from
+   expanding beyond narrow phone viewports. */
+html, body {
+  width:100%;
+  max-width:100%;
+  overflow-x:clip;
+}
+#app {
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow-x:clip;
+}
+#app img,
+#app video,
+#app iframe,
+#app canvas,
+#app svg {
+  max-width:100%;
+}
+#app input,
+#app textarea,
+#app select,
+#app button {
+  max-width:100%;
+  min-width:0;
+}
+@media (max-width:600px) {
+  #app :where(main,section,article,header,footer,form,div) {
+    min-width:0;
+  }
+  #app :where(img,video,iframe,canvas,svg) {
+    max-width:100%;
+  }
+  #app :where(input,textarea,select,button) {
+    max-width:100%;
+  }
+  #app :where(h1,h2,h3,h4,p,a,button,label) {
+    overflow-wrap:anywhere;
+  }
+}
