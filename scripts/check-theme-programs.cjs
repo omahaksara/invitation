@@ -176,6 +176,15 @@ const protectedLegacyThemes = ["army", "aksav"];
 
 const registry = JSON.parse(read("templates/registry.json"));
 assert.equal(registry.schemaVersion, 2, "Registry harus menggunakan schemaVersion 2.");
+
+const adminStudio = read("backend/admin-studio/Index.html");
+assert.ok(adminStudio.includes("j.schemaVersion!==2"),
+  "Admin Studio harus menolak schema registry yang tidak didukung.");
+assert.ok(adminStudio.includes("t.description"),
+  "Admin Studio harus membaca deskripsi tema dari registry.");
+assert.ok(adminStudio.includes("theme-description"),
+  "Admin Studio harus menampilkan metadata deskripsi tema.");
+
 (registry.themes || []).forEach(theme => {
   assert.ok(["floral", "classic", "modern", "dark"].includes(theme.category),
     theme.slug + ": kategori tema tidak valid.");
