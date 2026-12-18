@@ -38,9 +38,12 @@ GitHub is the shared source of truth. Issues define tasks; branches contain isol
 3. Use a unique branch; never work directly on `main`.
 4. Keep changes scoped and reviewable; do not let multiple agents edit the same files concurrently.
 5. A second agent may review read-only; accepted findings are addressed in the implementation PR.
-6. Human owner approves merge, production deployment, destructive operations, and data migrations.
-7. If an MCP tool requests permission, request only what the current task needs.
-8. If two tasks overlap, coordinate before proceeding.
+6. **Standing owner authorization for routine work:** proceed without asking the owner to reply yes/okay/continue for every ordinary engineering step. This includes repository inspection, issue creation, isolated feature branches, code edits, refactoring, documentation, local/CI tests, bug fixes, and opening or updating PRs. The owner has authorized autonomous progress on the invitation product within the safety boundaries below.
+7. **Do not pause for routine confirmation:** when requirements are clear, choose the safest reasonable implementation, record assumptions, run available checks, fix failures, and continue. Ask only when a missing business fact materially changes the outcome or a stop condition below is reached.
+8. **Approval remains mandatory only for high-impact actions:** production deployment or release, destructive or irreversible operations, client-data/RSVP/guestbook changes, production Apps Script/Sheets/endpoints, secret or permission changes, paid services/spending, public customer communications, and migrations without a tested rollback. Keep proposed code in a PR until checks pass; safe, reversible code changes may be merged under the owner's standing authorization when all required checks pass and no protected data/integration is touched.
+9. If an MCP tool requests permission, request only what the current task needs.
+10. If two tasks overlap, coordinate before proceeding.
+11. **Agent Office handoff:** use omahaksara/Agent-Office as the task queue and operational report surface when available. One task = one issue, one assigned specialist, explicit acceptance criteria, branch/PR evidence, and a QA result. Agent Office's current Gemini comment-only worker is not a code executor; do not claim it changed repository files unless a branch/commit/PR proves that. Until a verified cross-repository executor is installed, the connected engineering agent must perform repository edits directly and record the result in the task issue/PR.
 
 ### Free-tier reality
 GitHub issues, branches, and PRs coordinate manual sessions. Do not claim Claude Free, Copilot Free, and ChatGPT automatically invoke or message one another. Do not add paid API or hosted-agent dependencies without approval.
