@@ -170,8 +170,43 @@ assert.ok(runtime.includes("previousSurfaceVars"),
 console.log("Theme program contract passed for " + programs.length + " themes and " + Object.keys(depthPilots).length + " 3D depth pilots.");
 
 
-// Generic depth fallback exclusions are a visual opt-out only, not a policy lock.
-// Any active theme may register its own program after a scoped audit and QA.
+// Army / Aksav currently opt out of generic depth fallback pending a theme-specific
+// audit. This is a visual default only, not a restriction on future custom programs.
+
+const registry = JSON.parse(read("templates/registry.json"));
+assert.equal(registry.schemaVersion, 2, "Registry harus menggunakan schemaVersion 2.");
+
+const adminStudio = read("backend/admin-studio/Index.html");
+assert.ok(adminStudio.includes("j.schemaVersion!==2"),
+  "Admin Studio harus menolak schema registry yang tidak didukung.");
+assert.ok(adminStudio.includes("t.description"),
+  "Admin Studio harus membaca deskripsi tema dari registry.");
+assert.ok(adminStudio.includes("theme-description"),
+  "Admin Studio harus menampilkan metadata deskripsi tema.");
+
+(registry.themes || []).forEach(theme => {
+  assert.ok(["floral", "classic", "modern", "dark"].includes(theme.category),
+    theme.slug + ": kategori tema tidak valid.");
+  assert.ok(typeof theme.description === "string" && theme.description.trim().length > 0,
+    theme.slug + ": deskripsi tema wajib tersedia.");
+});
+
+const activeThemeSlugs = (registry.themes || [])
+  .filter(theme => theme && theme.status === "active")
+  .map(theme => theme.slug)
+  .sort();
+assert.equal(new Set(activeThemeSlugs).size, activeThemeSlugs.length,
+  "Registry tema aktif tidak boleh memiliki slug duplikat.");
+const templateDirectories = fs.readdirSync(path.join(root, "templates"), { withFileTypes: true })
+  .filter(entry => entry.isDirectory())
+  .map(entry => entry.name)
+  .sort();
+assert.deepEqual(templateDirectories, activeThemeSlugs,
+  "Folder template harus sama persis dengan tema aktif di registry.");
+activeThemeSlugs.forEach(slug => {
+  assert.ok(fs.existsSync(path.join(root, "templates", slug, "index.html")),
+    slug + ": file index.html tema aktif tidak ditemukan.");
+});
 assert.equal(new Set(programs).size, programs.length,
   "Daftar program tema tidak boleh memiliki slug duplikat.");
 assert.ok(programs.every(slug => activeThemeSlugs.includes(slug)),
