@@ -5,8 +5,9 @@
   let active = null;
   let activeCleanup = null;
   let generation = 0;
-  // Army and Aksav are protected legacy client themes; do not add adaptive depth to them.
-  const protectedLegacyThemes = new Set(["army", "aksav"]);
+  // Army and Aksav currently opt out of generic depth fallback pending a theme-specific
+  // audit. This does not restrict edits or future custom programs for either theme.
+  const genericDepthFallbackExclusions = new Set(["army", "aksav"]);
 
   const reducedMotion = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -290,7 +291,7 @@
 
       // Registered themes own their depth composition. Only legacy themes
       // without a choreography program receive the generic shared depth fallback.
-      if (!hasProgram && !depthMotionApplied && !reducedMotion() && !protectedLegacyThemes.has(slug)) {
+      if (!hasProgram && !depthMotionApplied && !reducedMotion() && !genericDepthFallbackExclusions.has(slug)) {
         const coverSelector = "#cover, #cover-section, .cover, .cover-section, .sirein-cover, .velora-cover, .nexus-cover";
         if (root.querySelector(coverSelector)) {
           api.depthMotion({
