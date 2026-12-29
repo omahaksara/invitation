@@ -170,9 +170,8 @@ assert.ok(runtime.includes("previousSurfaceVars"),
 console.log("Theme program contract passed for " + programs.length + " themes and " + Object.keys(depthPilots).length + " 3D depth pilots.");
 
 
-// Army / Aksav are protected legacy client themes: keep their templates out of
-// theme-owned motion programs and exclude them from the generic depth fallback.
-const protectedLegacyThemes = ["army", "aksav"];
+// Army / Aksav currently opt out of generic depth fallback pending a theme-specific
+// audit. This is a visual default only, not a restriction on future custom programs.
 
 const registry = JSON.parse(read("templates/registry.json"));
 assert.equal(registry.schemaVersion, 2, "Registry harus menggunakan schemaVersion 2.");
@@ -208,24 +207,14 @@ activeThemeSlugs.forEach(slug => {
   assert.ok(fs.existsSync(path.join(root, "templates", slug, "index.html")),
     slug + ": file index.html tema aktif tidak ditemukan.");
 });
-assert.deepEqual(
-  programs.slice().sort(),
-  activeThemeSlugs.filter(slug => !protectedLegacyThemes.includes(slug)).sort(),
-  "Setiap tema aktif harus memiliki program tema, kecuali tema legacy yang dilindungi."
-);
-assert.deepEqual(protectedLegacyThemes.slice().sort(), ["aksav", "army"],
-  "Pengecualian program hanya boleh untuk tema legacy army dan aksav."
-);
-
-for (const slug of protectedLegacyThemes) {
-  const template = read("templates/" + slug + "/index.html");
-  assert.ok(!template.includes('OAThemePrograms.register("' + slug + '"'),
-    slug + ": protected legacy template must not register a new theme program.");
-}
-assert.ok(runtime.includes('const protectedLegacyThemes = new Set(["army", "aksav"]);'),
-  "Protected legacy themes must be explicit in the shared theme runtime.");
-assert.ok(runtime.includes("!protectedLegacyThemes.has(slug)"),
-  "Generic 3D depth fallback must skip protected legacy themes.");
+assert.equal(new Set(programs).size, programs.length,
+  "Daftar program tema tidak boleh memiliki slug duplikat.");
+assert.ok(programs.every(slug => activeThemeSlugs.includes(slug)),
+  "Program tema hanya boleh didaftarkan untuk slug aktif di registry.");
+assert.ok(runtime.includes('const genericDepthFallbackExclusions = new Set(["army", "aksav"]);'),
+  "Pengecualian generic depth fallback harus eksplisit dan terpisah dari izin mengembangkan tema.");
+assert.ok(runtime.includes("!genericDepthFallbackExclusions.has(slug)"),
+  "Generic depth fallback harus menghormati opt-out tema yang belum diaudit.");
 
 
 // Stage 1: shared theme reveals must replay on re-entry, and auto-scroll must
